@@ -1,0 +1,499 @@
+// ignore_for_file: body_might_complete_normally_catch_error
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_google_places_hoc081098/flutter_google_places_hoc081098.dart';
+import 'package:flutter_google_places_hoc081098/google_maps_webservice_places.dart';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart' as gmf;
+import 'package:location/location.dart' as loc;
+import 'package:map_launcher/map_launcher.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:uuid/uuid.dart';
+import 'package:video_compress/video_compress.dart';
+import 'package:video_thumbnail/video_thumbnail.dart';
+import 'package:zocar_driver/helpers/devlog.dart';
+import 'package:zocar_driver/model/payment_setting_model.dart';
+import 'package:zocar_driver/model/tax_model.dart';
+import 'package:zocar_driver/model/user_model.dart';
+import 'package:zocar_driver/page/chats_screen/conversation_screen.dart';
+import 'package:zocar_driver/service/api.dart';
+import 'package:zocar_driver/themes/constant_colors.dart';
+import 'package:zocar_driver/utils/preferences.dart';
+import 'package:google_api_headers/src/google_api_headers.dart';
+import 'show_toast_dialog.dart';
+
+/// here is only newly added images, old code have hard coded string in each place in code :(
+const kWhiteBg = "assets/images/white_bg.jpg";
+const kImgZocar = "assets/images/zocar.png";
+const kImgZocarWhite = "assets/images/zokar.png";
+const kImgZocarSquare = "assets/images/appIcon.png";
+const kSplashScreenImagePath = "assets/images/login_background2.png";
+// const kImgInfo = "assets/icons/info.png";
+
+class Constant {
+  static const String appName = 'ZoCar Driver';
+  static const String appType = 'driver';
+  static const String playStoreUrl = 'https://play.google.com/store/apps/details?id=com.zocar.cabdriver&hl=en_IN';
+  static const String iosUrl = '';
+
+  static String? kGoogleApiKey = "AIzaSyCeTS8oOJapyx6s8hKT-MWgT2sQORTuiAI";
+  static String? rideOtp = "yes";
+  // static String? appVersion = "0.0";
+  static String? minimumWalletBalance = "0";
+  static String? decimal = "2";
+  static String? currency = "₹";
+  static bool symbolAtRight = false;
+  static List<TaxModel> taxList = [];
+  static List<TaxModel> allTaxList = [];
+
+  // static String? taxValue = "0.0";
+  // static String? taxType = 'Percentage';
+  // static String? taxName = 'Tax';
+  static String? distanceUnit = "KM";
+  static String? contactUsEmail = "";
+  static String? minimumWithdrawalAmount = "0";
+  static String? contactUsAddress = "";
+  static String? contactUsPhone = "";
+  static String? deliveryChargeParcel = "";
+  static String? parcelActive = "";
+  static String? parcelPerWeightCharge = "";
+  static CollectionReference conversation = FirebaseFirestore.instance.collection('conversation');
+
+  // static CollectionReference locationUpdate = FirebaseFirestore.instance.collection('ride_location_update');
+  static CollectionReference driverLocationUpdate = FirebaseFirestore.instance.collection('driver_location_update');
+  static loc.LocationData? currentLocation;
+  static String mapType = "google";
+  static String driverLocationUpdateUnit = "10";
+
+  static PaymentSettingModel getPaymentSetting() {
+    final String user = Preferences.getString(Preferences.paymentSetting);
+    if (user.isNotEmpty) {
+      Map<String, dynamic> userMap = jsonDecode(user);
+      return PaymentSettingModel.fromJson(userMap);
+    }
+    return PaymentSettingModel();
+  }
+
+  static String getUuid() {
+    var uuid = const Uuid();
+    return uuid.v1();
+  }
+
+  static UserModel getUserData() {
+    final String user = Preferences.getString(Preferences.user);
+    Map<String, dynamic> userMap = json.safeDecode(user);
+    return UserModel.fromJson(userMap);
+  }
+
+  // static Widget emptyView(String msg) {
+  //   return Column(
+  //     mainAxisAlignment: MainAxisAlignment.center,
+  //     children: [
+  //       Flexible(
+  //         child: Image.asset(
+  //           'assets/images/empty_placeholde.png',
+  //           fit: BoxFit.contain,
+  //         ),
+  //       ),
+  //       Padding(
+  //         padding: const EdgeInsets.only(top: 150),
+  //         child: Text(
+  //           msg.toString() ?? "",
+  //           textAlign: TextAlign.center,
+  //           style: const TextStyle(color: Colors.grey),
+  //         ),
+  //       ),
+  //     ],
+  //   );
+  // }
+  static Widget emptyView(String msg) {
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Image.asset(
+              'assets/images/empty_placeholde.png',
+              height: 180, // constrain image
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            msg,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.grey),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String amountShow({required String? amount}) {
+    if (amount!.isNotEmpty && amount.toString() != "null") {
+      if (Constant.symbolAtRight == true) {
+        return "${double.parse(amount.toString()).toStringAsFixed(int.parse(Constant.decimal!))}${Constant.currency.toString()}";
+      } else {
+        return "${Constant.currency.toString()}${double.parse(amount.toString()).toStringAsFixed(int.parse(Constant.decimal!))}";
+      }
+    } else {
+      if (Constant.symbolAtRight == true) {
+        return "${double.parse(0.toString()).toStringAsFixed(int.parse(Constant.decimal!))}${Constant.currency.toString()}";
+      } else {
+        return "${Constant.currency.toString()}${double.parse(0.toString()).toStringAsFixed(int.parse(Constant.decimal!))}";
+      }
+    }
+  }
+
+  static Widget loader() {
+    return Center(
+      child: CupertinoActivityIndicator(color: ConstantColors.primary),
+    );
+  }
+
+  static Future<void> makePhoneCall(String phoneNumber) async {
+    final Uri launchUri = Uri(
+      scheme: 'tel',
+      path: phoneNumber,
+    );
+    await launchUrl(launchUri);
+  }
+
+  static Future<void> launchMapURl(String? latitude, String? longLatitude) async {
+    String appleUrl = 'https://maps.apple.com/?saddr=&daddr=$latitude,$longLatitude&directionsmode=driving';
+    String googleUrl = 'https://www.google.com/maps/search/?api=1&query=$latitude,$longLatitude';
+
+    if (Platform.isIOS) {
+      if (await canLaunchUrl(Uri.parse(appleUrl))) {
+        await canLaunchUrl(Uri.parse(appleUrl));
+      }
+    } else {
+      if (await canLaunchUrl(Uri.parse(googleUrl))) {
+        await canLaunchUrl(Uri.parse(googleUrl));
+      } else {
+        throw 'Could not open the map.';
+      }
+    }
+  }
+
+  static Future<Url> uploadChatImageToFireStorage(File image) async {
+    ShowToastDialog.showLoader('Uploading image...');
+    var uniqueID = const Uuid().v4();
+    Reference upload = FirebaseStorage.instance.ref().child('images/$uniqueID.png');
+    File compressedImage = await compressImage(image);
+    UploadTask uploadTask = upload.putFile(compressedImage);
+
+    uploadTask.snapshotEvents.listen((event) {
+      ShowToastDialog.showLoader('Uploading image ${(event.bytesTransferred.toDouble() / 1000).toStringAsFixed(2)} /'
+          '${(event.totalBytes.toDouble() / 1000).toStringAsFixed(2)} '
+          'KB');
+    });
+    uploadTask.whenComplete(() {}).catchError((onError) {
+      ShowToastDialog.closeLoader();
+    });
+    var storageRef = (await uploadTask.whenComplete(() {})).ref;
+    var downloadUrl = await storageRef.getDownloadURL();
+    var metaData = await storageRef.getMetadata();
+    ShowToastDialog.closeLoader();
+    return Url(mime: metaData.contentType ?? 'image', url: downloadUrl.toString());
+  }
+
+  static Future<File> compressImage(File file) async {
+    // File compressedImage = await FlutterNativeImage.compressImage(
+    //   file.path,
+    //   quality: 25,
+    // );
+    try {
+      final result = await FlutterImageCompress.compressWithFile(
+        file.absolute.path,
+        quality: 25,
+      );
+
+      if (result != null) {
+        final filde = File.fromRawPath(result);
+        return filde;
+      } else {
+        return file;
+      }
+    } catch (e) {
+      return file;
+    }
+  }
+
+  static Future<ChatVideoContainer> uploadChatVideoToFireStorage(File video) async {
+    ShowToastDialog.showLoader('Uploading video');
+    var uniqueID = const Uuid().v4();
+    Reference upload = FirebaseStorage.instance.ref().child('videos/$uniqueID.mp4');
+    File compressedVideo = await _compressVideo(video);
+    SettableMetadata metadata = SettableMetadata(contentType: 'video');
+    UploadTask uploadTask = upload.putFile(compressedVideo, metadata);
+    uploadTask.snapshotEvents.listen((event) {
+      ShowToastDialog.showLoader('Uploading video ${(event.bytesTransferred.toDouble() / 1000).toStringAsFixed(2)} /'
+          '${(event.totalBytes.toDouble() / 1000).toStringAsFixed(2)} '
+          'KB');
+    });
+    var storageRef = (await uploadTask.whenComplete(() {})).ref;
+    var downloadUrl = await storageRef.getDownloadURL();
+    var metaData = await storageRef.getMetadata();
+    final uint8list = await VideoThumbnail.thumbnailFile(video: downloadUrl, thumbnailPath: (await getTemporaryDirectory()).path, imageFormat: ImageFormat.PNG);
+    final file = File(uint8list ?? '');
+    String thumbnailDownloadUrl = await uploadVideoThumbnailToFireStorage(file);
+    ShowToastDialog.closeLoader();
+    return ChatVideoContainer(videoUrl: Url(url: downloadUrl.toString(), mime: metaData.contentType ?? 'video'), thumbnailUrl: thumbnailDownloadUrl);
+  }
+
+  static Future<File> _compressVideo(File file) async {
+    MediaInfo? info = await VideoCompress.compressVideo(file.path, quality: VideoQuality.DefaultQuality, deleteOrigin: false, includeAudio: true, frameRate: 24);
+    if (info != null) {
+      File compressedVideo = File(info.path!);
+      return compressedVideo;
+    } else {
+      return file;
+    }
+  }
+
+  static Future<String> uploadVideoThumbnailToFireStorage(File file) async {
+    var uniqueID = const Uuid().v4();
+    Reference upload = FirebaseStorage.instance.ref().child('thumbnails/$uniqueID.png');
+    File compressedImage = await compressImage(file);
+    UploadTask uploadTask = upload.putFile(compressedImage);
+    var downloadUrl = await (await uploadTask.whenComplete(() {})).ref.getDownloadURL();
+    return downloadUrl.toString();
+  }
+
+  static redirectMap({required String name, required double latitude, required double longLatitude}) async {
+    if (Constant.mapType == "google") {
+      bool? isAvailable = await MapLauncher.isMapAvailable(MapType.google);
+      if (isAvailable == true) {
+        await MapLauncher.showDirections(
+          mapType: MapType.google,
+          directionsMode: DirectionsMode.driving,
+          destinationTitle: name,
+          destination: Coords(latitude, longLatitude),
+        );
+      } else {
+        ShowToastDialog.showToast("Google map is not installed");
+      }
+    } else if (Constant.mapType == "googleGo") {
+      bool? isAvailable = await MapLauncher.isMapAvailable(MapType.googleGo);
+      if (isAvailable == true) {
+        await MapLauncher.showDirections(
+          mapType: MapType.googleGo,
+          directionsMode: DirectionsMode.driving,
+          destinationTitle: name,
+          destination: Coords(latitude, longLatitude),
+        );
+      } else {
+        ShowToastDialog.showToast("Google Go map is not installed");
+      }
+    } else if (Constant.mapType == "waze") {
+      bool? isAvailable = await MapLauncher.isMapAvailable(MapType.waze);
+      if (isAvailable == true) {
+        await MapLauncher.showDirections(
+          mapType: MapType.waze,
+          directionsMode: DirectionsMode.driving,
+          destinationTitle: name,
+          destination: Coords(latitude, longLatitude),
+        );
+      } else {
+        ShowToastDialog.showToast("Waze is not installed");
+      }
+    } else if (Constant.mapType == "mapswithme") {
+      bool? isAvailable = await MapLauncher.isMapAvailable(MapType.mapswithme);
+      if (isAvailable == true) {
+        await MapLauncher.showDirections(
+          mapType: MapType.mapswithme,
+          directionsMode: DirectionsMode.driving,
+          destinationTitle: name,
+          destination: Coords(latitude, longLatitude),
+        );
+      } else {
+        ShowToastDialog.showToast("Mapswithme is not installed");
+      }
+    } else if (Constant.mapType == "yandexNavi") {
+      bool? isAvailable = await MapLauncher.isMapAvailable(MapType.yandexNavi);
+      if (isAvailable == true) {
+        await MapLauncher.showDirections(
+          mapType: MapType.yandexNavi,
+          directionsMode: DirectionsMode.driving,
+          destinationTitle: name,
+          destination: Coords(latitude, longLatitude),
+        );
+      } else {
+        ShowToastDialog.showToast("YandexNavi is not installed");
+      }
+    } else if (Constant.mapType == "yandexMaps") {
+      bool? isAvailable = await MapLauncher.isMapAvailable(MapType.yandexMaps);
+      if (isAvailable == true) {
+        await MapLauncher.showDirections(
+          mapType: MapType.yandexMaps,
+          directionsMode: DirectionsMode.driving,
+          destinationTitle: name,
+          destination: Coords(latitude, longLatitude),
+        );
+      } else {
+        ShowToastDialog.showToast("yandexMaps map is not installed");
+      }
+    }
+  }
+
+  Future<PlacesDetailsResponse?> handlePressButton(BuildContext context) async {
+    void onError(response) {
+      ShowToastDialog.showToast(response.errorMessage ?? 'Unknown error');
+    }
+
+    // show input autocomplete with selected mode
+    // then get the Prediction selected
+    final p = await PlacesAutocomplete.show(
+        context: context,
+        apiKey: Constant.kGoogleApiKey,
+        onError: onError,
+        mode: Mode.overlay,
+        language: 'fr',
+        components: [],
+        logo: Text(""),
+        resultTextStyle: Theme.of(context).textTheme.titleMedium);
+
+    if (p == null) {
+      return null;
+    }
+
+    // get detail (lat/lng)
+    final places = GoogleMapsPlaces(
+      apiKey: Constant.kGoogleApiKey,
+      apiHeaders: await const GoogleApiHeaders().getHeaders(),
+    );
+    final detail = await places.getDetailsByPlaceId(p.placeId!);
+
+    return detail;
+  }
+
+  Future<CitySearchPrediction?> searchCityLocation(BuildContext context, {List<String>? types}) async {
+    void onError(response) {
+      ShowToastDialog.showToast(response.errorMessage ?? 'Unknown error');
+    }
+
+    final p = await PlacesAutocomplete.show(
+      context: context,
+      apiKey: Constant.kGoogleApiKey,
+      onError: onError,
+      mode: Mode.overlay,
+      components: [Component(Component.country, "in")],
+      types: types,
+      logo: Text(""),
+      resultTextStyle: Theme.of(context).textTheme.titleMedium,
+    );
+
+    if (p == null || p.placeId == null) {
+      return null;
+    }
+    final places = GoogleMapsPlaces(
+      apiKey: Constant.kGoogleApiKey,
+      apiHeaders: await const GoogleApiHeaders().getHeaders(),
+    );
+
+    final detail = await places.getDetailsByPlaceId(p.placeId!);
+
+    final latlng = gmf.LatLng(detail.result.geometry!.location.lat, detail.result.geometry!.location.lng);
+
+    String cityName = '';
+    for (var component in detail.result.addressComponents) {
+      if (component.types.contains('locality')) {
+        cityName = component.longName;
+        break;
+      }
+    }
+    if (cityName.isEmpty) {
+      for (var component in detail.result.addressComponents) {
+        if (component.types.contains('administrative_area_level_2')) {
+          cityName = component.longName;
+          break;
+        }
+      }
+    }
+    devlog("cityname : $cityName");
+    return CitySearchPrediction(city: cityName, latLng: latlng);
+  }
+
+  Future<CitySearchPrediction?> searchStopPointLocation(
+    BuildContext context, {
+    List<String>? types,
+        required Location location,
+  }) async {
+    void onError(response) {
+      ShowToastDialog.showToast(response.errorMessage ?? 'Unknown error');
+    }
+
+    devlog("searchStopPointLocation shown for location : ${location}");
+    
+    final p = await PlacesAutocomplete.show(
+      context: context,
+      apiKey: Constant.kGoogleApiKey,
+      onError: onError,
+      mode: Mode.overlay,
+      components: [Component(Component.country, "in")],
+      types: types,
+      location: location,
+      radius: 20000, // 20 km around Rajkot
+      // or ['(cities)'] if you want city-level
+      logo: const Text(""),
+      resultTextStyle: Theme.of(context).textTheme.titleMedium,
+    );
+
+    if (p == null || p.placeId == null) {
+      return null;
+    }
+
+    final places = GoogleMapsPlaces(
+      apiKey: Constant.kGoogleApiKey,
+      apiHeaders: await const GoogleApiHeaders().getHeaders(),
+    );
+
+    final detail = await places.getDetailsByPlaceId(p.placeId!);
+
+    final latlng = gmf.LatLng(
+      detail.result.geometry!.location.lat,
+      detail.result.geometry!.location.lng,
+    );
+
+    // Instead of extracting city, just use the name of the selected stop/point
+    final stopName = detail.result.name; // e.g. "Bus Stand Rajkot", "Railway Station"
+
+    devlog("stop point: $stopName, latlng: $latlng");
+
+    return CitySearchPrediction(city: stopName, latLng: latlng);
+  }
+}
+
+class CitySearchPrediction {
+  final gmf.LatLng latLng;
+  final String city;
+
+  CitySearchPrediction({required this.latLng, required this.city});
+}
+
+class Url {
+  String mime;
+
+  String url;
+
+  String? videoThumbnail;
+
+  Url({this.mime = '', this.url = '', this.videoThumbnail});
+
+  factory Url.fromJson(Map<dynamic, dynamic> parsedJson) {
+    return Url(mime: parsedJson['mime'] ?? '', url: parsedJson['url'] ?? '', videoThumbnail: parsedJson['videoThumbnail'] ?? '');
+  }
+
+  Map<String, dynamic> toJson() {
+    return {'mime': mime, 'url': url, 'videoThumbnail': videoThumbnail};
+  }
+}
