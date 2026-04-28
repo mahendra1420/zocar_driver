@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
-
+import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -72,7 +72,10 @@ class MainPageController extends GetxController {
   Future<void> updateCurrentLocation({bool bypass = false}) async {
     if (isActive.value || bypass) {
       await handleLocationPermission();
+      await startKillModeLocationService(); // ← ADD THIS
     } else {
+      stopKillModeLocationService(); // ← ADD THIS
+
       DriverLocationModel driverLocationUpdate = DriverLocationModel(
         rotation: 0,
         active: false,
@@ -81,10 +84,11 @@ class MainPageController extends GetxController {
         driverLongitude: 0,
       );
 
-      Constant.driverLocationUpdate.doc(driverLocationUpdate.driverId?.toString()).set(driverLocationUpdate.toJson());
+      Constant.driverLocationUpdate
+          .doc(driverLocationUpdate.driverId?.toString())
+          .set(driverLocationUpdate.toJson());
     }
   }
-
   void _startLocationUpdates() async {
     try {
       await location.enableBackgroundMode(enable: true);
@@ -660,6 +664,7 @@ class MainPageController extends GetxController {
       Map<String, dynamic> responseBody = {};
       try {
         responseBody = json.safeDecode(response.body);
+        devlog("update location-->${responseBody}");
       } catch (e) {
         devlogError("alkflahrieuhr $e");
       }
@@ -752,6 +757,39 @@ class MainPageController extends GetxController {
       return PaymentSettingModel.fromJson(userMap);
     }
     return PaymentSettingModel();
+  }
+
+
+
+// Call this when driver goes ONLINE
+  Future<void> startKillModeLocationService() async {
+    final service = FlutterBackgroundService();
+    final isRunning = await service.isRunning();
+
+    if (!isRunning) {
+      await service.startService();
+
+      // ✅ Give the isolate time to boot before sending the event
+      await Future.delayed(const Duration(seconds: 2));
+    }
+
+    service.invoke('setDriverId', {
+      'driverId': Preferences.getInt(Preferences.userId),
+    });
+
+    devlog("Kill mode location service STARTED", name: "[BACKGROUND]");
+    log("Kill mode location service STARTED", name: "[BACKGROUND]");
+  }
+// Call this when driver goes OFFLINE
+  Future<void> stopKillModeLocationService() async {
+    final service = FlutterBackgroundService();
+    final isRunning = await service.isRunning();
+
+    if (isRunning) {
+      service.invoke('stopService');
+      devlog("Kill mode location service STOPPED", name: "[BACKGROUND]");
+      log("Kill mode location service STOPPED", name: "[BACKGROUND]");
+    }
   }
 
 }

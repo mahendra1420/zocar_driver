@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -10,17 +12,56 @@ import 'package:zocar_driver/page/chats_screen/conversation_screen.dart';
 import 'package:zocar_driver/themes/constant_colors.dart';
 import 'package:zocar_driver/widget/star_rating.dart';
 
+import '../../constant/show_toast_dialog.dart';
+import '../../helpers/url_launcher_helper.dart';
 import '../../model/ride_model.dart';
+import '../../service/api.dart';
+import '../../themes/button_them.dart';
 
 class RideDetailsScreen extends StatelessWidget {
   const RideDetailsScreen({super.key});
 
+  Future<void> _downloadInvoice(String rideId) async {
+    try {
+      ShowToastDialog.showLoader("Please wait");
+      final response = await http.get(
+        Uri.parse("${API.rideInvoice}/$rideId"),
+        headers: API.header,
+      );
+      final Map<String, dynamic> responseBody = json.safeDecode(response.body);
+      ShowToastDialog.closeLoader();
+
+      final bool isSuccess = responseBody['status'] == true;
+      final String invoiceUrl = responseBody['url']?.toString() ?? "";
+
+      if (response.statusCode == 200 && isSuccess && invoiceUrl.isNotEmpty) {
+        final isLaunched = await UrlLauncher.launchNetworkUrl(invoiceUrl);
+        if (!isLaunched) {
+          ShowToastDialog.showToast("Unable to download invoice");
+        }
+        return;
+      }
+
+      ShowToastDialog.showToast(
+        responseBody['message']?.toString() ??
+            responseBody['error']?.toString() ??
+            "Unable to download invoice",
+      );
+    } catch (e) {
+      ShowToastDialog.closeLoader();
+      ShowToastDialog.showToast("Unable to download invoice");
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+
     return GetX<PaymentController>(
       init: PaymentController(),
       builder: (controller) {
         final data = controller.data.value;
+        final isPaid = data.paymentStatus?.toString().trim().toLowerCase() == "yes";
+        final showInvoiceDownload = isPaid;
         return Scaffold(
           backgroundColor: ConstantColors.background,
           appBar: AppBar(
@@ -346,8 +387,8 @@ class RideDetailsScreen extends StatelessWidget {
                         ),
                         Divider(color: Colors.grey.shade100),
 
-                        if(data.advancePaymentStatus != null)
-                        _buildAdvancePaymentInfo(data),
+                        // if(data.advancePaymentStatus != null)
+                        // _buildAdvancePaymentInfo(data),
                         // Trip Stats - Enhanced Grid
                         Hero(
                           tag: 'stats_${data.id}',
@@ -382,7 +423,20 @@ class RideDetailsScreen extends StatelessWidget {
                                         //       : data.farePrice,
                                         // ),
                                         value: Constant().amountShow(
-                                          amount:  data.remainingPayment.toString(),
+                                          amount: (
+                                              data.statut == "completed"
+                                                  ? ((num.tryParse(data.remainingPayment.toString()) ?? 0) +
+                                                  (num.tryParse(data.discount?.toString() ?? '0') ?? 0))
+                                                  : (data.statut == "confirmed" && data.advancePaymentStatus == 0)
+                                                  ? ((num.tryParse(data.remainingPayment?.toString() ?? '0') ?? 0) -
+                                                  (num.tryParse(data.advancePayment?.toString() ?? '0') ?? 0) +
+                                                  (num.tryParse(data.discount?.toString() ?? '0') ?? 0))
+                                                  : (data.statut == "confirmed" && data.advancePaymentStatus == 1)
+                                                  ? ((num.tryParse(data.remainingPayment.toString()) ?? 0) +
+                                                  (num.tryParse(data.discount?.toString() ?? '0') ?? 0))
+                                                  : ((num.tryParse(data.remainingPayment?.toString() ?? '0') ?? 0) +
+                                                  (num.tryParse(data.discount?.toString() ?? '0') ?? 0))
+                                          ).toString(),
                                         ),
                                         color: ConstantColors.yellow,
                                       ),
@@ -572,10 +626,16 @@ class RideDetailsScreen extends StatelessWidget {
 
                         _buildPaymentRow(
                           label: "Sub Total".tr,
-                          value: Constant().amountShow(amount: data.farePrice),
+                          value: Constant().amountShow(
+                            amount: ((num.tryParse(data.remainingPayment?.toString() ?? '0') ?? 0) +
+                                (num.tryParse(data.discount?.toString() ?? '0') ?? 0) -
+                                (num.tryParse(data.extraKmCharge?.toString() ?? '0') ?? 0) -
+                                (num.tryParse(data.extraMinCharge?.toString() ?? '0') ?? 0) -
+                                (num.tryParse(data.tollParkingCharge?.toString() ?? '0') ?? 0))
+                                .toString(),
+                          ),
                           isSubdued: true,
                         ),
-
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           child: Divider(color: Colors.grey[200], height: 1),
@@ -589,27 +649,34 @@ class RideDetailsScreen extends StatelessWidget {
                           isSubdued: true,
                         ),
 
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Divider(color: Colors.grey[200], height: 1),
-                        ),
-
-                        _buildPaymentRow(
-                          label: "Advance Paid".tr,
-                          value: Constant().amountShow(amount: data.extraAdvanceAmountTakenByDriver.toString()),
+                        controller.discountAmount.value != 0 ? _buildPaymentRow(
+                          label: "Discount credited to your wallet".tr,
+                          value: "",
+                          valueColor: Colors.green[600]!,
                           isSubdued: true,
-                        ),
+                        ) : SizedBox.shrink(),
+
+                        // Padding(
+                        //   padding: const EdgeInsets.symmetric(vertical: 12),
+                        //   child: Divider(color: Colors.grey[200], height: 1),
+                        // ),
+                        //
+                        // _buildPaymentRow(
+                        //   label: "Advance Paid".tr,
+                        //   value: Constant().amountShow(amount: data.extraAdvanceAmountTakenByDriver.toString()),
+                        //   isSubdued: true,
+                        // ),
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           child: Divider(color: Colors.grey[200], height: 1),
                         ),
 
-                        if (data.advancePayment.toString() != "0")
-                          _buildPaymentRow(
-                            label: "Advance Amount".tr,
-                            value: Constant().amountShow(amount: data.advancePayment.toString()),
-                            isSubdued: true,
-                          ),
+                        // if (data.advancePayment.toString() != "0")
+                        //   _buildPaymentRow(
+                        //     label: "Advance Amount".tr,
+                        //     value: Constant().amountShow(amount: data.advancePayment.toString()),
+                        //     isSubdued: true,
+                        //   ),
                         if (data.extraKmCharge.toString() != "0.00")
                           _buildPaymentRow(
                             label: "Extra Distance Charge".tr,
@@ -634,12 +701,12 @@ class RideDetailsScreen extends StatelessWidget {
                             value: Constant().amountShow(amount: data.adminCommission.toString()),
                             isSubdued: true,
                           ),
-                        if (data.taxAmount.toString() != "0.00")
-                          _buildPaymentRow(
-                            label: "Tax Amount".tr,
-                            value: Constant().amountShow(amount: data.taxAmount.toString()),
-                            isSubdued: true,
-                          ),
+                        // if (data.taxAmount.toString() != "0.00")
+                        //   _buildPaymentRow(
+                        //     label: "Tax Amount".tr,
+                        //     value: Constant().amountShow(amount: data.taxAmount.toString()),
+                        //     isSubdued: true,
+                        //   ),
                         // _buildPaymentRow(
                         //   label: "Sub Total".tr,
                         //   value: Constant().amountShow(amount: data.farePrice),
@@ -716,11 +783,38 @@ class RideDetailsScreen extends StatelessWidget {
                         _buildPaymentRow(
                           label: "Total Amount".tr,
                           value: Constant().amountShow(
-                            amount: data.remainingPayment.toString(),
+                            amount: data.remainingPayment.toString()
                           ),
                           isBold: true,
                           valueColor: ConstantColors.primary,
                         ),
+                        if (data.extraAdvanceAmountTakenByDriver.toString() != "0" && data.advancePayment.toString() != "0")
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Divider(color: Colors.grey[200], height: 1),
+                        ),
+                        if (data.extraAdvanceAmountTakenByDriver.toString() != "0")
+
+                        _buildPaymentRow(
+                          valueColor: Colors.red,
+                          label: "Advance Amount Taken By Driver".tr,
+                          value: "-${Constant().amountShow(amount: data.extraAdvanceAmountTakenByDriver.toString())}",
+                          isSubdued: true,
+                        ),
+
+
+
+                        // if (data.advancePayment.toString() != "0")
+                        // SizedBox(height: 8,),
+                        //
+                        // if (data.advancePayment.toString() != "0")
+                        //   _buildPaymentRow(
+                        //     valueColor: Colors.red,
+                        //     label: "Advance Amount".tr,
+                        //     value: "-${Constant().amountShow(amount: data.advancePayment.toString())}",
+                        //     isSubdued: true,
+                        //   ),
+
                       ],
                     ),
                   ),
@@ -763,6 +857,63 @@ class RideDetailsScreen extends StatelessWidget {
               ],
             ),
           ),
+          // bottomNavigationBar: data.paymentStatus == "yes" ?
+          // Container(
+          //   decoration: BoxDecoration(
+          //     color: Colors.white,
+          //     boxShadow: [
+          //       BoxShadow(
+          //         color: Colors.black.withOpacity(0.08),
+          //         blurRadius: 20,
+          //         offset: const Offset(0, -4),
+          //       ),
+          //     ],
+          //   ),
+          //   child: SafeArea(
+          //     child: Padding(
+          //       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          //       child: Row(
+          //         children: [
+          //
+          //             Expanded(
+          //               child: ButtonThem.buildBorderButton(
+          //                 context,
+          //                 title: "Download Invoice".tr,
+          //                 btnWidthRatio: 0.8,
+          //                 btnHeight: 45,
+          //                 txtSize: 14,
+          //                 btnColor: Colors.white,
+          //                 txtColor: ConstantColors.primary,
+          //                 btnBorderColor: ConstantColors.primary,
+          //                 onPress: () async {
+          //                   await _downloadInvoice(data.id.toString());
+          //                 },
+          //               ),
+          //             ),
+          //           if (showInvoiceDownload && isPaid) const SizedBox(width: 12),
+          //           // Expanded(
+          //           //   child: ButtonThem.buildButton(
+          //           //     context,
+          //           //     btnHeight: 45,
+          //           //     title: data.paymentStatus == "yes" ? "Paid".tr : "Pay Now".tr,
+          //           //     btnColor: data.paymentStatus == "yes" ? Colors.green : ConstantColors.primary,
+          //           //     txtColor: Colors.white,
+          //           //     onPress: () {
+          //           //       if (data.paymentStatus == "yes") {
+          //           //         // Already paid
+          //           //       } else {
+          //           //         Get.to(PaymentSelectionScreen(), arguments: {
+          //           //           "rideData": data,
+          //           //         });
+          //           //       }
+          //           //     },
+          //           //   ),
+          //           // ),
+          //         ],
+          //       ),
+          //     ),
+          //   ),
+          // ) : SizedBox.shrink(),
           // bottomNavigationBar: Container(
           //   decoration: BoxDecoration(
           //     color: Colors.white,

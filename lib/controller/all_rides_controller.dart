@@ -20,6 +20,17 @@ import '../model/tax_model.dart';
 import 'main_page_controller.dart';
 
 class AllRidesController extends GetxController {
+  /// Cache `set_extra_amount` success per ride so that if payment fails,
+  /// driver can retry payment without re-entering extra fields.
+  final Map<String, String> extraAmountKeyByRideId = {};
+  final Map<String, double> extraAdvanceOverrideByRideId = {};
+  final Map<String, double> remainingPaymentByRideId = {};
+
+  void clearExtraAmountCacheForRide(String rideId) {
+    extraAmountKeyByRideId.remove(rideId);
+    extraAdvanceOverrideByRideId.remove(rideId);
+    remainingPaymentByRideId.remove(rideId);
+  }
   var isLoading = true.obs;
   var rideList = <RideData>[].obs;
 
@@ -158,6 +169,29 @@ class AllRidesController extends GetxController {
     return null;
   }
 
+  Future<dynamic> getPaymentSettingData() async {
+    try {
+      final response = await http.get(Uri.parse(API.paymentSetting), headers: API.header);
+
+      Map<String, dynamic> responseBody = json.safeDecode(response.body);
+      if (response.statusCode == 200 && responseBody['success'] == "success") {
+        Preferences.setString(Preferences.paymentSetting, jsonEncode(responseBody));
+      } else if (response.statusCode == 200 && responseBody['success'] == "Failed") {
+      } else {}
+    } on TimeoutException catch (e) {
+      ShowToastDialog.showToast(e.message.toString());
+    } on SocketException catch (e) {
+      ShowToastDialog.showToast(e.message.toString());
+    } on Error catch (e) {
+      ShowToastDialog.showToast(e.toString());
+    } catch (e) {
+      // ShowToastDialog.closeLoader();
+      ShowToastDialog.showToast(e.toString());
+    }
+    return null;
+  }
+
+
   Future<dynamic> getRideDetailsData(String id) async {
     try {
       final response = await http.get(Uri.parse("${API.rideDetails}?ride_id=$id"), headers: API.header);
@@ -253,7 +287,23 @@ class AllRidesController extends GetxController {
 
   @override
   void onInit() {
-    paymentSettingModel.value = Constant.getPaymentSetting();
+    // paymentSettingModel.value = MainPageController.getPaymentSetting();
+
+    // ✅ If still empty (first install), wait for MainPageController to finish
+    // then re-read. No loader, no await, no blocking.
+    if (paymentSettingModel.value.cash == null &&
+        paymentSettingModel.value.myWallet == null &&
+        paymentSettingModel.value.razorpay == null) {
+
+      devlog("⏳ Payment settings not in prefs yet — will retry after 3s");
+
+      Future.delayed(const Duration(seconds: 1), () {
+        paymentSettingModel.value = MainPageController.getPaymentSetting();
+        devlog("🔄 Retried. cash: ${paymentSettingModel.value.cash?.isEnabled}");
+        devlog("🔄 Retried. wallet: ${paymentSettingModel.value.myWallet?.isEnabled}");
+        devlog("🔄 Retried. razorpay: ${paymentSettingModel.value.razorpay?.isEnabled}");
+      });
+    }
     getAllRides(isBgProcess: false);
     getUserData();
     timer ??= Timer.periodic(const Duration(seconds: 20), (timer) {
@@ -641,6 +691,67 @@ class AllRidesController extends GetxController {
       ShowToastDialog.showToast(e.toString());
     }
     ShowToastDialog.closeLoader();
+    return null;
+  }
+
+  Future<String?> setExtraAmountRequest(Map<String, dynamic> bodyParams) async {
+    try {
+      ShowToastDialog.showLoader("Please wait");
+      final response = await http.post(
+        Uri.parse(API.setExtraAmount),
+        headers: API.header,
+        body: jsonEncode(bodyParams),
+      );
+      final Map<String, dynamic> responseBody = json.safeDecode(response.body);
+
+      if (response.statusCode == 200 && responseBody['success'] == "success") {
+        ShowToastDialog.closeLoader();
+        // API may return key in different shapes; handle common ones.
+        // If backend doesn't return any explicit key, fallback to ride_id (present in current response).
+        final dynamic key = responseBody['key'] ??
+            responseBody['extra_amount_key'] ??
+            responseBody['data']?['key'] ??
+            responseBody['data']?['extra_amount_key'] ??
+            responseBody['data']?['ride_id'] ??
+            responseBody['ride_id'];
+        final keyString = key?.toString();
+        final rideId = (bodyParams['id_ride'] ?? '').toString();
+        if (rideId.isNotEmpty && keyString != null && keyString.isNotEmpty) {
+          getAllRides();
+          extraAmountKeyByRideId[rideId] = keyString;
+          final adv = num.tryParse(
+                  (bodyParams['extra_advance_amount_taken_by_driver'] ?? '0')
+                      .toString())
+              ?.toDouble();
+          if (adv != null) {
+            extraAdvanceOverrideByRideId[rideId] = adv;
+          }
+          final remainingPayment = num.tryParse(
+                  (responseBody['data']?['remaining_payment'] ?? '0')
+                      .toString())
+              ?.toDouble();
+          if (remainingPayment != null) {
+            remainingPaymentByRideId[rideId] = remainingPayment;
+          }
+        }
+        return keyString;
+      } else if (response.statusCode == 200 && responseBody['success'] == "Failed") {
+        ShowToastDialog.closeLoader();
+        ShowToastDialog.showToast(responseBody['error']?.toString() ?? 'Failed');
+      } else {
+        ShowToastDialog.closeLoader();
+        ShowToastDialog.showToast('Something want wrong. Please try again later');
+      }
+    } on TimeoutException catch (e) {
+      ShowToastDialog.closeLoader();
+      ShowToastDialog.showToast(e.message.toString());
+    } on SocketException catch (e) {
+      ShowToastDialog.closeLoader();
+      ShowToastDialog.showToast(e.message.toString());
+    } catch (e) {
+      ShowToastDialog.closeLoader();
+      ShowToastDialog.showToast(e.toString());
+    }
     return null;
   }
 

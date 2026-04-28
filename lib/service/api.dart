@@ -188,11 +188,14 @@ class API {
   /// After 18-3-2026 update,functionality changes, Api changes and add new Api
   static const conformRide = "${baseUrl}accept-requete";
   static const setCompleteRequest = "${baseUrl}complete-requete-v2";
+  static const setExtraAmount = "${baseUrl}set_extra_amount";
   static const advancePayment = "${baseUrl}payments/razorpay/advancePaymentOrderId";
   static const rejectRide = "${baseUrl}ride-rejected-by-driver";
   static const payRequestWallet = "${baseUrl}payment-by-wallet";
   static const razorpayQrCode = "https://api.razorpay.com/v1/payments/qr_codes";
   static const wallet = "${baseUrl}wallet";
   static const payRequestCashNew = "${baseUrl}payment-by-cash-new";
+  static const rideInvoice = "${baseUrl}ride-driver-invoice";
+
 
 }

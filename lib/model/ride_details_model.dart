@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:zocar_driver/model/ride_model.dart';
 import 'package:zocar_driver/model/tax_model.dart';
 
@@ -116,12 +118,37 @@ class RideDetailsdata {
       this.updatedAt});
 
   RideDetailsdata.fromJson(Map<String, dynamic> json) {
+    // List<TaxModel>? taxList = [];
+    // if (json['tax'] != null) {
+    //   taxList = <TaxModel>[];
+    //   json['tax'].forEach((v) {
+    //     taxList!.add(TaxModel.fromJson(v));
+    //   });
+    // }
+
     List<TaxModel>? taxList = [];
-    if (json['tax'] != null) {
-      taxList = <TaxModel>[];
-      json['tax'].forEach((v) {
-        taxList!.add(TaxModel.fromJson(v));
-      });
+    final rawTax = json['tax'];
+    if (rawTax != null) {
+      List<dynamic>? taxJsonList;
+
+      if (rawTax is List) {
+        // Already a parsed list
+        taxJsonList = rawTax;
+      } else if (rawTax is String && rawTax.trim().isNotEmpty) {
+        // Comes as a JSON string — decode it first
+        try {
+          final decoded = jsonDecode(rawTax);
+          if (decoded is List) {
+            taxJsonList = decoded;
+          }
+        } catch (_) {}
+      }
+
+      if (taxJsonList != null) {
+        for (var v in taxJsonList) {
+          taxList.add(TaxModel.fromJson(v));
+        }
+      }
     }
     id = json['id'].toString();
     idUserApp = json['id_user_app'].toString();

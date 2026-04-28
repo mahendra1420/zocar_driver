@@ -26,6 +26,7 @@ import 'package:zocar_driver/utils/global_functions.dart';
 import 'package:zocar_driver/utils/preferences.dart';
 import 'package:zocar_driver/widget/star_rating.dart';
 
+import '../../controller/all_rides_controller.dart';
 import '../../helpers/location_service.dart';
 import '../../helpers/polyline_main_helper.dart';
 import '../../model/driver_location_update.dart';
@@ -686,6 +687,8 @@ class _RouteViewScreenState extends State<RouteViewScreen> {
   }
 
   Widget _buildActionButtons(BuildContext context) {
+    final bool canStartRide = (rideData?.advancePayment ?? 0) == 0 ||
+        rideData?.advancePaymentStatus == 1;
     return Column(
       children: [
 
@@ -737,8 +740,11 @@ class _RouteViewScreenState extends State<RouteViewScreen> {
                   },
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
+              if(canStartRide == true)
+                const SizedBox(width: 12),
+              if(canStartRide == true)
+
+                Expanded(
                 child: buildModernButton(
                   context: context,
                   label: 'On Ride'.tr,
@@ -771,15 +777,15 @@ class _RouteViewScreenState extends State<RouteViewScreen> {
                 ),
               ),
               const SizedBox(width: 12),
-              Expanded(
-                child: buildModernButton(
-                  context: context,
-                  label: 'Complete'.tr,
-                  icon: Icons.done_all,
-                  bgColor: Colors.green,
-                  onPressed: () => _handleComplete(context),
-                ),
-              ),
+              // Expanded(
+              //   child: buildModernButton(
+              //     context: context,
+              //     label: 'Complete'.tr,
+              //     icon: Icons.done_all,
+              //     bgColor: Colors.green,
+              //     onPressed: () => _handleComplete(context),
+              //   ),
+              // ),
             ],
           ),
       ],
@@ -866,6 +872,8 @@ class _RouteViewScreenState extends State<RouteViewScreen> {
                           onPress: () {
                             Get.back();
                             Get.back();
+                            AllRidesController().getAllRides();
+
                           },
                           img: Image.asset('assets/images/green_checked.png'),
                         );

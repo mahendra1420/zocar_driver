@@ -43,6 +43,45 @@ class PaymentController extends GetxController {
     return double.tryParse(cleaned) ?? 0.0;
   }
 
+  Future<String?> getRideInvoiceUrl(String rideId) async {
+    try {
+      ShowToastDialog.showLoader("Please wait");
+      final response = await http.get(
+        Uri.parse("${API.rideInvoice}/$rideId"),
+        headers: API.header,
+      );
+      final Map<String, dynamic> responseBody = json.safeDecode(response.body);
+      ShowToastDialog.closeLoader();
+
+      final bool isSuccess = responseBody['status'] == true;
+      final String invoiceUrl = responseBody['url']?.toString() ?? "";
+
+      if (response.statusCode == 200 && isSuccess && invoiceUrl.isNotEmpty) {
+        return invoiceUrl;
+      }
+
+      ShowToastDialog.showToast(
+        responseBody['message']?.toString() ??
+            responseBody['error']?.toString() ??
+            "Unable to download invoice",
+      );
+    } on TimeoutException catch (e) {
+      ShowToastDialog.closeLoader();
+      ShowToastDialog.showToast(e.message.toString());
+    } on SocketException catch (e) {
+      ShowToastDialog.closeLoader();
+      ShowToastDialog.showToast(e.message.toString());
+    } on Error catch (e) {
+      ShowToastDialog.closeLoader();
+      ShowToastDialog.showToast(e.toString());
+    } catch (e) {
+      ShowToastDialog.closeLoader();
+      ShowToastDialog.showToast(e.toString());
+    }
+    return null;
+  }
+
+
   getArgument() async {
     dynamic argumentData = Get.arguments;
     if (argumentData != null) {

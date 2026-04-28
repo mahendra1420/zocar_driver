@@ -81,11 +81,11 @@ class WalletController extends GetxController {
       if (response.statusCode == 200 && responseBody['success'] == "success") {
         isLoading.value = false;
         PaymentMethodModel model = PaymentMethodModel.fromJson(responseBody);
-        try {
-          await stripePrefix.Stripe.instance.applySettings();
-        } catch(e){
-          devlogError("stripe error > dflsj dfj ksl : $e");
-        }
+        // try {
+        //   await stripePrefix.Stripe.instance.applySettings();
+        // } catch(e){
+        //   devlogError("stripe error > dflsj dfj ksl : $e");
+        // }
         paymentMethodList.value = model.data!;
       } else if (response.statusCode == 200 && responseBody['success'] == "failed") {
         paymentMethodList.clear();

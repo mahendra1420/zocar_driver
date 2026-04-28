@@ -25,12 +25,14 @@ import 'package:zocar_driver/controller/settings_controller.dart';
 import 'package:zocar_driver/firebase_options.dart';
 import 'package:zocar_driver/helpers/size_ext.dart';
 import 'package:zocar_driver/page/auth_screens/login_screen.dart';
+import 'package:zocar_driver/page/auth_screens/mobile_number_screen.dart';
 import 'package:zocar_driver/page/main_page.dart';
 import 'package:zocar_driver/service/api.dart';
 import 'package:zocar_driver/themes/button_them.dart';
 import 'package:zocar_driver/themes/custom_alert_dialog.dart';
 import 'package:zocar_driver/themes/custom_dialog_box.dart';
 
+import 'background_service.dart';
 import 'constant/constant.dart';
 import 'constant/show_toast_dialog.dart';
 import 'controller/all_rides_controller.dart';
@@ -203,6 +205,10 @@ void main() async {
     provisional: false,
     sound: true,
   );
+  // ✅ Create notification channel FIRST
+  await _createNotificationChannel();
+
+  await initializeBackgroundService();
 
   if (!Platform.isIOS) {
     FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
@@ -217,6 +223,38 @@ void main() async {
 
   runApp(MyApp());
 }
+Future<void> _createNotificationChannel() async {
+  final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
+  FlutterLocalNotificationsPlugin();
+
+  // ✅ Initialize first
+  const AndroidInitializationSettings androidSettings =
+  AndroidInitializationSettings('@mipmap/ic_launcher');
+
+  const InitializationSettings initSettings =
+  InitializationSettings(android: androidSettings);
+
+  await flutterLocalNotificationsPlugin.initialize(initSettings);
+
+  // ✅ Then create channel
+  const AndroidNotificationChannel channel = AndroidNotificationChannel(
+    'zocar_location_channel',
+    'ZoCar Location Service',
+    description: 'Used for background location tracking',
+    importance: Importance.low,
+  );
+
+  final AndroidFlutterLocalNotificationsPlugin? androidPlugin =
+  flutterLocalNotificationsPlugin
+      .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+
+  // ✅ Null check before calling
+  if (androidPlugin != null) {
+    await androidPlugin.createNotificationChannel(channel);
+  }
+}
+
+
 
 /// CODE FOR FIREBASE CRASHLYTICS
 ///
@@ -292,8 +330,23 @@ void showDialogData(String ride_id, dynamic value) {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                '₹${double.parse(value['data']['montant']).toStringAsFixed(2)} - ${value['data']['payment'].toString()}',
-                style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
+                '₹${(
+                    (value['data']['remaining_payment'] is num
+                        ? value['data']['remaining_payment'].toDouble()
+                        : double.tryParse(value['data']['remaining_payment'].toString()) ?? 0.0)
+                        -
+                        (value['data']['advance_payment'] is num
+                            ? value['data']['advance_payment'].toDouble()
+                            : double.tryParse(value['data']['advance_payment'].toString()) ?? 0.0)
+                        +
+                        (value['data']['discount'] is num
+                            ? value['data']['discount'].toDouble()
+                            : double.tryParse(value['data']['discount'].toString()) ?? 0.0)
+                ).toStringAsFixed(2)}${[null, '', 'null'].contains(value['data']['payment']?.toString()) ? '' : ' - ${value['data']['payment']}'}',
+                style: const TextStyle(
+                  color: Colors.green,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -315,25 +368,31 @@ void showDialogData(String ride_id, dynamic value) {
               ],
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Drop',
-              style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold),
-            ),
-            Row(
-              children: [
-                Icon(Icons.circle, color: Colors.red, size: 14),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    value['data']['destination_name'].toString(),
-                    style: TextStyle(fontSize: 14),
+            if (value['data']['destination_name'] != null &&
+                value['data']['destination_name'].toString().isNotEmpty &&
+                value['data']['destination_name'].toString() != 'null')
+              const Text(
+                'Drop',
+                style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold),
+              ),
+            if (value['data']['destination_name'] != null &&
+                value['data']['destination_name'].toString().isNotEmpty &&
+                value['data']['destination_name'].toString() != 'null')
+              Row(
+                children: [
+                  Icon(Icons.circle, color: Colors.red, size: 14),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      value['data']['destination_name'].toString(),
+                      style: TextStyle(fontSize: 14),
+                    ),
                   ),
-                ),
-                Icon(Icons.group, color: Colors.black),
-                SizedBox(width: 8),
-                Icon(Icons.navigation, color: Colors.green),
-              ],
-            ),
+                  Icon(Icons.group, color: Colors.black),
+                  SizedBox(width: 8),
+                  Icon(Icons.navigation, color: Colors.green),
+                ],
+              ),
             const SizedBox(height: 16),
 
             // Row for Accept and Reject buttons
@@ -685,6 +744,61 @@ class MyApp extends StatelessWidget {
           _refreshData();
         }
       }
+      else if(status == "payment_advance_complete"){
+        final ridesController = Get.find<AllRidesController>();
+
+        await ridesController.getAllRides(isBgProcess: true);
+        final ctx = Get.context;
+        if (ctx == null) return;
+        showDialog(
+          context: ctx,
+          barrierDismissible: false,
+          builder: (BuildContext dialogCtx) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: Row(
+                children: [
+                  Icon(Icons.check_circle, color: Colors.green, size: 28),
+                  SizedBox(width: 8),
+                  Text(
+                    "Customer Approved!",
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              content: Text(
+                "You can start the ride.",
+                style: TextStyle(fontSize: 15),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(
+                    "OK",
+                    style: TextStyle(
+                      color: Color(0xFF1E3A8A),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+
+      }
+      else if(message.data['status'].toString() == "Payment of the ride"){
+        final ridesController = Get.find<AllRidesController>();
+
+        await ridesController.getAllRides(isBgProcess: true);
+
+      }
       showNoti(message, false);
       // }
       _refreshData();
@@ -811,7 +925,8 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      // backgroundColor: Colors.white,
+      backgroundColor: Color(0xFF1E3A8A),
       body: Center(
         child: AspectRatio(
           aspectRatio: 1,
@@ -819,9 +934,7 @@ class _SplashScreenState extends State<SplashScreen> {
             children: [
               Center(child: CupertinoActivityIndicator()),
               Center(
-                child: ClipOval(
-                  child: Hero(tag: "kImgZocar", child: Image(width: 50.w, image: AssetImage("assets/images/appIcon.png"))),
-                ),
+                child: Hero(tag: "kImgZocar", child: Image(width: 50.w, image: AssetImage("assets/images/applogo_transperent_driver.png"))),
               ),
             ],
           ),
@@ -1182,7 +1295,7 @@ class RedirectionScreen extends StatelessWidget {
     return GetBuilder(
       init: SettingsController(),
       builder: (controller) {
-        return Preferences.getBoolean(Preferences.isLogin) ? MainPage() : LoginScreen();
+        return Preferences.getBoolean(Preferences.isLogin) ? MainPage() : MobileNumberScreen(isLogin: true);
       },
     );
   }

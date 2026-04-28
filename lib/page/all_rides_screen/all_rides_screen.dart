@@ -42,11 +42,13 @@ class AllRidesScreen extends StatefulWidget {
   _AllRidesScreenState createState() => _AllRidesScreenState();
 }
 
-class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProviderStateMixin {
+class _AllRidesScreenState extends State<AllRidesScreen>
+    with SingleTickerProviderStateMixin {
   final controllerDashBoard = Get.put(MainPageController());
   bool isShowing = true;
   int current = 0;
-  final CarouselSliderController carouselController = CarouselSliderController();
+  final CarouselSliderController carouselController =
+      CarouselSliderController();
   late final ScrollController _scrollController;
 
   @override
@@ -145,10 +147,18 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                               : Scrollbar(
                                   child: ListView.builder(
                                     controller: _scrollController,
-                                    padding: EdgeInsets.only(top: 16, bottom: 100, left: 16, right: 16),
+                                    padding: EdgeInsets.only(
+                                        top: 16,
+                                        bottom: 100,
+                                        left: 16,
+                                        right: 16),
                                     itemCount: controller.rideList.length,
                                     itemBuilder: (context, index) {
-                                      return _buildModernRideCard(context, controller.rideList[index], controller, index);
+                                      return _buildModernRideCard(
+                                          context,
+                                          controller.rideList[index],
+                                          controller,
+                                          index);
                                     },
                                   ),
                                 ),
@@ -177,7 +187,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                         child: SizedBox(
                           height: 80,
                           child: CarouselSlider.builder(
-                            itemCount: controllerDashBoard.imageListFooter.length,
+                            itemCount:
+                                controllerDashBoard.imageListFooter.length,
                             options: CarouselOptions(
                               autoPlay: true,
                               viewportFraction: 0.95,
@@ -190,23 +201,37 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                             itemBuilder: (context, index, realIdx) {
                               return GestureDetector(
                                 onTap: () {
-                                  launchURL(controllerDashBoard.imageListFooter[index].url!);
+                                  launchURL(controllerDashBoard
+                                      .imageListFooter[index].url!);
                                 },
                                 child: Container(
-                                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                                  margin:
+                                      const EdgeInsets.symmetric(horizontal: 4),
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(12),
                                     color: Colors.white,
                                   ),
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(12),
-                                    child: controllerDashBoard.imageListFooter[index].image.isEmptyOrNull
+                                    child: controllerDashBoard
+                                            .imageListFooter[index]
+                                            .image
+                                            .isEmptyOrNull
                                         ? Icon(Icons.image)
                                         : CachedNetworkImage(
-                                            imageUrl: controllerDashBoard.imageListFooter[index].image!,
+                                            imageUrl: controllerDashBoard
+                                                .imageListFooter[index].image!,
                                             fit: BoxFit.cover,
-                                            progressIndicatorBuilder: (context, url, progress) => Center(child: CircularProgressIndicator(value: progress.progress)),
-                                            errorWidget: (context, url, error) => const Icon(Icons.image),
+                                            progressIndicatorBuilder: (context,
+                                                    url, progress) =>
+                                                Center(
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                            value: progress
+                                                                .progress)),
+                                            errorWidget:
+                                                (context, url, error) =>
+                                                    const Icon(Icons.image),
                                           ),
                                   ),
                                 ),
@@ -324,7 +349,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
     );
   }
 
-  Widget _buildModernRideCard(BuildContext context, RideData data, AllRidesController controller, int index) {
+  Widget _buildModernRideCard(BuildContext context, RideData data,
+      AllRidesController controller, int index) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: 1.0),
       duration: Duration(milliseconds: 300 + (index * 100)),
@@ -341,14 +367,16 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
       child: InkWell(
         onTap: () async {
           if (data.isCompleted) {
-            var isDone = await Get.to(const RideDetailsScreen(), arguments: {"rideData": data}, transition: Transition.fadeIn);
+            var isDone = await Get.to(const RideDetailsScreen(),
+                arguments: {"rideData": data}, transition: Transition.fadeIn);
             if (isDone != null) {
               controller.getAllRides();
             }
           } else {
             var argumentData = {'type': data.statut, 'data': data};
             if (Constant.mapType == "inappmap") {
-              Get.to(const RouteViewScreen(), arguments: argumentData, transition: Transition.fadeIn);
+              Get.to(const RouteViewScreen(),
+                  arguments: argumentData, transition: Transition.fadeIn);
             } else {
               Constant.redirectMap(
                 latitude: double.parse(data.latitudeArrivee!),
@@ -381,13 +409,18 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                     _buildRouteInfo(data),
                     _buildJourneyInfo(data),
                     Visibility(
-                      visible: data.advancePayment >0,
-                      child: _buildAdvancePaymentInfo(context,data),
-                    ),                    if (data.rideType.toString() == "rental_ride") _buildRentalInfo(data),
-                    if (data.type == "outstation_ride") _buildOutstationInfo(data),
-                    if (data.rideType.toString() == "normal") _buildRideStats(data),
+                      visible: !((data.advancePayment ?? 0) == 0 &&
+                          data.statut == "new"),
+                      child: _buildAdvancePaymentInfo(context, data),
+                    ),
+                    if (data.rideType.toString() == "rental_ride")
+                      _buildRentalInfo(data),
+                    if (data.type == "outstation_ride")
+                      _buildOutstationInfo(data),
+                    if (data.rideType.toString() == "normal")
+                      _buildRideStats(data),
                     const SizedBox(height: 16),
-                    _buildDriverInfo(context, data),
+                    data.advancePaymentStatus == 1 ? _buildDriverInfo(context, data) : SizedBox.shrink(),
                     const SizedBox(height: 16),
                     _buildActionButtons(context, data, controller),
                   ],
@@ -408,7 +441,9 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
       decoration: BoxDecoration(
         color: (data.isRejected ? Colors.grey : Colors.blue).withOpacity(0.05),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: (data.isRejected ? Colors.grey : Colors.blue).withOpacity(0.2)),
+        border: Border.all(
+            color:
+                (data.isRejected ? Colors.grey : Colors.blue).withOpacity(0.2)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -426,7 +461,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                       'dd MMM, yyyy HH:mm:ss',
                     ).parse("${data.dateRetour} ${data.heureRetour}");
 
-                    String formatted = DateFormat('dd MMM yyyy • hh:mm a').format(dateTime);
+                    String formatted =
+                        DateFormat('dd MMM yyyy • hh:mm a').format(dateTime);
                     dateTimeString = formatted;
                   } catch (e) {
                     dateTimeString = "${data.dateRetour} ${data.heureRetour}";
@@ -575,11 +611,13 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                     label: String.fromCharCode(entry.key + 65),
                   );
                 }).toList(),
-              _buildLocationRow(
-                icon: Icons.trip_origin,
-                iconColor: ConstantColors.primary,
-                text: data.destinationName?.toString() ?? '',
-              ),
+              if (data.type != "custom_rental_ride" &&
+                  data.type != "rental_ride")
+                _buildLocationRow(
+                  icon: Icons.trip_origin,
+                  iconColor: ConstantColors.primary,
+                  text: data.destinationName?.toString() ?? '',
+                ),
             ],
           ),
         ],
@@ -654,7 +692,10 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [ConstantColors.primary.withOpacity(0.1), ConstantColors.primary.withOpacity(0.05)],
+              colors: [
+                ConstantColors.primary.withOpacity(0.1),
+                ConstantColors.primary.withOpacity(0.05)
+              ],
             ),
             borderRadius: BorderRadius.circular(12),
           ),
@@ -701,8 +742,32 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                       icon: null,
                       iconText: Constant.currency.toString(),
                       label: 'Fare'.tr,
+                      // value: Constant().amountShow(
+                      //   amount: (data.statut == "completed")
+                      //       ? (num.parse(data.remainingPayment.toString()))
+                      //           .toString()
+                      //       : ((num.tryParse(data.remainingPayment?.toString() ?? '0') ?? 0) -
+                      //       (num.tryParse(data.advancePayment?.toString() ?? '0') ?? 0))
+                      //       .toString(),
+                      // ),
                       value: Constant().amountShow(
-                        amount: (data.statut == "completed") ? (num.parse(data.totalAmount.toString())).toString() : data.montant,
+                        amount: (
+                            data.statut == "completed"
+                                ? ((num.tryParse(data.remainingPayment.toString()) ?? 0) +
+                                (num.tryParse(data.discount?.toString() ?? '0') ?? 0))
+                                : data.statut == "confirmed" && data.advancePaymentStatus == 0
+                                ? ((num.tryParse(data.remainingPayment?.toString() ?? '0') ?? 0) -
+                                (num.tryParse(data.advancePayment?.toString() ?? '0') ?? 0) +
+                                (num.tryParse(data.discount?.toString() ?? '0') ?? 0))
+                                : data.statut == "confirmed" && data.advancePaymentStatus == 1
+                                ? ((num.tryParse(data.remainingPayment.toString()) ?? 0) +
+                                (num.tryParse(data.discount?.toString() ?? '0') ?? 0))
+                                : data.statut == "new"
+                                ? ((num.tryParse(data.remainingPayment?.toString() ?? '0') ?? 0) -
+                                (num.tryParse(data.advancePayment?.toString() ?? '0') ?? 0))
+                                : ((num.tryParse(data.remainingPayment?.toString() ?? '0') ?? 0) +
+                                (num.tryParse(data.discount?.toString() ?? '0') ?? 0))
+                        ).toString(),
                       ),
                       color: ConstantColors.yellow,
                     ),
@@ -712,12 +777,35 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
             ),
           ),
         ),
+        const SizedBox(height: 10),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _buildStatCard(
+                icon: 'assets/icons/ic_distance.png',
+                label: 'Distance'.tr,
+                value: "${(double.tryParse(data.distance?.toString() ?? "0") ?? 0.0).toStringAsFixed(int.tryParse(Constant.decimal ?? "2") ?? 2)} ${data.distanceUnit ?? ""}",                                         color: ConstantColors.yellow,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildStatCard(
+                icon: 'assets/icons/time.png',
+                label: 'Duration'.tr,
+                value: data.duree.toString(),
+                color: ConstantColors.yellow,
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
 
   Widget _buildOutstationInfo(RideData data) {
-    DateTime combined = DateTime.parse("${data.return_date} ${data.return_hour}");
+    DateTime combined =
+        DateTime.parse("${data.return_date} ${data.return_hour}");
     String formatted = DateFormat("dd MMM yyyy, hh:mm a").format(combined);
 
     return Container(
@@ -790,7 +878,23 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                       iconText: Constant.currency.toString(),
                       label: 'Fare'.tr,
                       value: Constant().amountShow(
-                        amount: (data.statut == "completed") ? (num.parse(data.totalAmount.toString())).toString() : data.montant,
+                        amount: (
+                            data.statut == "completed"
+                                ? ((num.tryParse(data.remainingPayment.toString()) ?? 0) +
+                                (num.tryParse(data.discount?.toString() ?? '0') ?? 0))
+                                : data.statut == "confirmed" && data.advancePaymentStatus == 0
+                                ? ((num.tryParse(data.remainingPayment?.toString() ?? '0') ?? 0) -
+                                (num.tryParse(data.advancePayment?.toString() ?? '0') ?? 0) +
+                                (num.tryParse(data.discount?.toString() ?? '0') ?? 0))
+                                : data.statut == "confirmed" && data.advancePaymentStatus == 1
+                                ? ((num.tryParse(data.remainingPayment.toString()) ?? 0) +
+                                (num.tryParse(data.discount?.toString() ?? '0') ?? 0))
+                                : data.statut == "new"
+                                ? ((num.tryParse(data.remainingPayment?.toString() ?? '0') ?? 0) -
+                                (num.tryParse(data.advancePayment?.toString() ?? '0') ?? 0))
+                                : ((num.tryParse(data.remainingPayment?.toString() ?? '0') ?? 0) +
+                                (num.tryParse(data.discount?.toString() ?? '0') ?? 0))
+                        ).toString(),
                       ),
                       color: ConstantColors.yellow,
                     ),
@@ -805,7 +909,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                     child: _buildStatCard(
                       icon: 'assets/icons/ic_distance.png',
                       label: 'Distance'.tr,
-                      value: "${double.parse(data.distance.toString()).toStringAsFixed(int.parse(Constant.decimal!))} ${data.distanceUnit}",
+                      value:
+                          "${double.parse(data.distance.toString()).toStringAsFixed(int.parse(Constant.decimal!))} ${data.distanceUnit}",
                       color: ConstantColors.yellow,
                     ),
                   ),
@@ -930,7 +1035,10 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [Colors.grey.withOpacity(0.05), Colors.grey.withOpacity(0.02)],
+          colors: [
+            Colors.grey.withOpacity(0.05),
+            Colors.grey.withOpacity(0.02)
+          ],
         ),
         borderRadius: BorderRadius.circular(12),
       ),
@@ -952,14 +1060,17 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
               ),
               child: ClipOval(
                 child: data.photoPath.isEmptyOrNull
-                    ? Image.asset("assets/images/appIcon.png", height: 60, width: 60, fit: BoxFit.cover)
+                    ? Image.asset("assets/images/appIcon.png",
+                        height: 60, width: 60, fit: BoxFit.cover)
                     : CachedNetworkImage(
                         imageUrl: data.photoPath.toString(),
                         height: 60,
                         width: 60,
                         fit: BoxFit.cover,
-                        placeholder: (context, url) => const Center(child: CupertinoActivityIndicator()),
-                        errorWidget: (context, url, error) => Image.asset("assets/images/appIcon.png"),
+                        placeholder: (context, url) =>
+                            const Center(child: CupertinoActivityIndicator()),
+                        errorWidget: (context, url, error) =>
+                            Image.asset("assets/images/appIcon.png"),
                       ),
               ),
             ),
@@ -970,7 +1081,10 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  data.rideType! == 'driver' && data.existingUserId.toString() == "null" ? '${data.userInfo!.name}' : '${data.prenom} ${data.nom}',
+                  data.rideType! == 'driver' &&
+                          data.existingUserId.toString() == "null"
+                      ? '${data.userInfo!.name}'
+                      : '${data.prenom} ${data.nom}',
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -978,7 +1092,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                   ),
                 ),
                 const SizedBox(height: 4),
-                if (data.rideType! == 'driver' && data.existingUserId.toString() == "null")
+                if (data.rideType! == 'driver' &&
+                    data.existingUserId.toString() == "null")
                   Text(
                     '${data.userInfo!.email}',
                     style: TextStyle(
@@ -1033,7 +1148,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
               ),
               child: IconButton(
                 onPressed: () {
-                  if (data.rideType! == 'driver' && data.existingUserId.toString() == "null") {
+                  if (data.rideType! == 'driver' &&
+                      data.existingUserId.toString() == "null") {
                     Constant.makePhoneCall(data.userInfo!.phone.toString());
                   } else {
                     Constant.makePhoneCall(data.phone.toString());
@@ -1048,7 +1164,10 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
     );
   }
 
-  Widget _buildActionButtons(BuildContext context, RideData data, AllRidesController controller) {
+  Widget _buildActionButtons(
+      BuildContext context, RideData data, AllRidesController controller) {
+    final bool canStartRide = (data.advancePayment ?? 0) == 0 ||
+        data.advancePaymentStatus == 1;
     return Column(
       children: [
         if (data.statut == "completed")
@@ -1059,9 +1178,15 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                   Expanded(
                     child: buildModernButton(
                       context: context,
-                      label: data.paymentStatus == "yes" ? "Paid".tr : "Not Paid".tr,
-                      icon: data.paymentStatus == "yes" ? Icons.check_circle : Icons.pending,
-                      bgColor: data.paymentStatus == "yes" ? Colors.green : Colors.orange,
+                      label: data.paymentStatus == "yes"
+                          ? "Paid".tr
+                          : "Not Paid".tr,
+                      icon: data.paymentStatus == "yes"
+                          ? Icons.check_circle
+                          : Icons.pending,
+                      bgColor: data.paymentStatus == "yes"
+                          ? Colors.green
+                          : Colors.orange,
                       onPressed: () {},
                     ),
                   ),
@@ -1070,23 +1195,34 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                     Expanded(
                       child: buildModernButton(
                         context: context,
-                        label: (!data.isReviewAdded) ? 'add_review'.tr : "Review Added",
+                        label: (!data.isReviewAdded)
+                            ? 'add_review'.tr
+                            : "Review Added",
                         icon: (!data.isReviewAdded) ? Icons.star_outline : null,
                         bgColor: Colors.white,
-                        textColor: (!data.isReviewAdded) ? ConstantColors.primary : Colors.grey.shade700,
-                        borderColor: (!data.isReviewAdded) ? ConstantColors.primary : Colors.grey.shade700,
+                        textColor: (!data.isReviewAdded)
+                            ? ConstantColors.primary
+                            : Colors.grey.shade700,
+                        borderColor: (!data.isReviewAdded)
+                            ? ConstantColors.primary
+                            : Colors.grey.shade700,
                         onPressed: () async {
                           if (data.isReviewAdded) {
                             ReviewAddedSheet.show(
                               context,
-                              givenRating: num.tryParse(data.givenRating.toString()) ?? 0,
+                              givenRating:
+                                  num.tryParse(data.givenRating.toString()) ??
+                                      0,
                               givenComment: data.givenComment ?? "-",
-                              receivedRating: num.tryParse(data.receivedRating.toString()) ?? 0,
+                              receivedRating: num.tryParse(
+                                      data.receivedRating.toString()) ??
+                                  0,
                               receivedComment: data.receivedComment ?? "-",
                             );
                             return;
                           }
-                          Get.to(const AddReviewScreen(), arguments: {'rideData': data});
+                          Get.to(const AddReviewScreen(),
+                              arguments: {'rideData': data});
                         },
                       ),
                     ),
@@ -1106,26 +1242,26 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                         textColor: Colors.red[700]!,
                         borderColor: Colors.red[200]!,
                         onPressed: () async {
-                          Get.to(AddComplaintScreen(), arguments: {"data": data, "ride_type": "ride"});
+                          Get.to(AddComplaintScreen(),
+                              arguments: {"data": data, "ride_type": "ride"});
                         },
                       ),
                     ),
-                    if(data.paymentStatus != "yes")
-                    const SizedBox(width: 12),
-                    if(data.paymentStatus != "yes")
+                    if (data.paymentStatus != "yes") const SizedBox(width: 12),
+                    if (data.paymentStatus != "yes")
                       Expanded(
-                      child: buildModernButton(
-                        context: context,
-                        label: 'Payment method'.tr,
-                        icon: Icons.payment,
-                        bgColor: Colors.blue.withOpacity(0.1),
-                        textColor: Colors.blue.shade700,
-                        borderColor: Colors.blue.shade200,
-                        onPressed: () async {
-                          _showPaymentMethodSheet(context, data, controller);
-                        },
+                        child: buildModernButton(
+                          context: context,
+                          label: 'Payment method'.tr,
+                          icon: Icons.payment,
+                          bgColor: Colors.blue.withOpacity(0.1),
+                          textColor: Colors.blue.shade700,
+                          borderColor: Colors.blue.shade200,
+                          onPressed: () async {
+                            _showPaymentMethodSheet(context, data, controller);
+                          },
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ],
@@ -1143,11 +1279,11 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                   bgColor: Colors.white,
                   textColor: Colors.red[700]!,
                   borderColor: Colors.red[200]!,
-                  onPressed: () => buildShowBottomSheet(context, data, controller),
+                  onPressed: () =>
+                      buildShowBottomSheet(context, data, controller),
                 ),
               ),
               const SizedBox(width: 12),
-              if(data.advancePaymentStatus == 0)
               Expanded(
                 child: buildModernButton(
                   context: context,
@@ -1180,6 +1316,7 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                 ),
               ),
               const SizedBox(width: 12),
+              if(canStartRide == true)
               Expanded(
                 child: buildModernButton(
                   context: context,
@@ -1215,7 +1352,7 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
               Expanded(
                 child: buildModernButton(
                   context: context,
-                  label: 'Complete'.tr,
+                  label: 'Pay & Complete'.tr,
                   icon: Icons.done_all,
                   bgColor: Colors.green,
                   onPressed: () => _handleComplete(context, data, controller),
@@ -1243,7 +1380,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
     );
   }
 
-  void _handleAccept(BuildContext context, RideData data, AllRidesController controller) {
+  void _handleAccept(
+      BuildContext context, RideData data, AllRidesController controller) {
     showDialog(
       context: context,
       builder: (context) => CustomAlertDialog(
@@ -1287,7 +1425,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
     );
   }
 
-  void _handleOnRide(BuildContext context, RideData data, AllRidesController controller) {
+  void _handleOnRide(
+      BuildContext context, RideData data, AllRidesController controller) {
     if (Constant.rideOtp.toString() != 'yes' || data.rideType! == 'driver') {
       showDialog(
         context: context,
@@ -1330,7 +1469,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
         context: context,
         builder: (context) => Dialog(
           insetPadding: EdgeInsets.symmetric(horizontal: 3.w),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           child: Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
@@ -1399,7 +1539,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
                       color: ConstantColors.primary.withOpacity(0.1),
-                      border: Border.all(color: ConstantColors.primary, width: 2),
+                      border:
+                          Border.all(color: ConstantColors.primary, width: 2),
                     ),
                   ),
                   keyboardType: TextInputType.number,
@@ -1433,26 +1574,35 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                               rideId: data.id!.toString(),
                             )
                                 .then((value) {
-                              if (value != null && value['success'] == "success") {
+                              if (value != null &&
+                                  value['success'] == "success") {
                                 Map<String, String> bodyParams = {
                                   'id_ride': data.id.toString(),
                                   'id_user': data.idUserApp.toString(),
-                                  'use_name': '${data.prenomConducteur} ${data.nomConducteur}',
-                                  'from_id': Preferences.getInt(Preferences.userId).toString(),
+                                  'use_name':
+                                      '${data.prenomConducteur} ${data.nomConducteur}',
+                                  'from_id':
+                                      Preferences.getInt(Preferences.userId)
+                                          .toString(),
                                   "version": "2",
                                 };
-                                controller.setOnRideRequest(bodyParams).then((value) {
+                                controller
+                                    .setOnRideRequest(bodyParams)
+                                    .then((value) {
                                   if (value != null) {
                                     Get.back();
                                     controller.getAllRides();
                                     showDialog(
                                       context: context,
-                                      builder: (BuildContext context) => CustomDialogBox(
+                                      builder: (BuildContext context) =>
+                                          CustomDialogBox(
                                         title: "On Ride Successfully".tr,
-                                        descriptions: "Ride Successfully started.".tr,
+                                        descriptions:
+                                            "Ride Successfully started.".tr,
                                         text: "Ok".tr,
                                         onPress: () => Get.back(),
-                                        img: Image.asset('assets/images/green_checked.png'),
+                                        img: Image.asset(
+                                            'assets/images/green_checked.png'),
                                       ),
                                     );
                                   }
@@ -1475,23 +1625,51 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
     }
   }
 
-  void _handleComplete(BuildContext context, RideData data, AllRidesController controller) {
+  void _handleComplete(
+      BuildContext context, RideData data, AllRidesController controller)
+  {
+    final rideId = data.id?.toString() ?? '';
+    final cachedKey = rideId.isNotEmpty
+        ? controller.extraAmountKeyByRideId[rideId]
+        : null;
+
+    // If extra amount already set successfully for this ride (and payment failed before),
+    // go directly to payment method sheet without showing extra fields again.
+    if (cachedKey != null && cachedKey.trim().isNotEmpty) {
+      _showPaymentMethodSheet(
+        context,
+        data,
+        controller,
+        extraAmountKey: cachedKey,
+        extraAdvanceOverride:
+            controller.extraAdvanceOverrideByRideId[rideId] ?? 0.0,
+      );
+      return;
+    }
+
     final TextEditingController extraKmController = TextEditingController();
     final TextEditingController extraMinController = TextEditingController();
     final TextEditingController tollChargesController = TextEditingController();
-    final TextEditingController extraAdvanceAmountTakenByDriverController = TextEditingController();
+    final TextEditingController extraAdvanceAmountTakenByDriverController =
+        TextEditingController();
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        padding:
+            EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
         child: Container(
           decoration: const BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-            boxShadow: [BoxShadow(color: Color(0x1A000000), blurRadius: 24, offset: Offset(0, -4))],
+            boxShadow: [
+              BoxShadow(
+                  color: Color(0x1A000000),
+                  blurRadius: 24,
+                  offset: Offset(0, -4))
+            ],
           ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
@@ -1503,26 +1681,39 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                   // Handle bar
                   Center(
                     child: Container(
-                      width: 40, height: 4,
-                      decoration: BoxDecoration(color: const Color(0xFFE0E0E0), borderRadius: BorderRadius.circular(2)),
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                          color: const Color(0xFFE0E0E0),
+                          borderRadius: BorderRadius.circular(2)),
                     ),
                   ),
                   const SizedBox(height: 20),
-              
+
                   // Header
                   Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(color: const Color(0xFFF0F9FF), borderRadius: BorderRadius.circular(12)),
-                        child: const Icon(Icons.flag_rounded, color: Color(0xFF0EA5E9), size: 22),
+                        decoration: BoxDecoration(
+                            color: const Color(0xFFF0F9FF),
+                            borderRadius: BorderRadius.circular(12)),
+                        child: const Icon(Icons.flag_rounded,
+                            color: Color(0xFF0EA5E9), size: 22),
                       ),
                       const SizedBox(width: 12),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Complete Ride'.tr, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Color(0xFF0F172A), letterSpacing: -0.3)),
-                          Text('Optional: fill in any extra details'.tr, style: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8))),
+                          Text('Complete Ride'.tr,
+                              style: const TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF0F172A),
+                                  letterSpacing: -0.3)),
+                          Text('Optional: fill in any extra details'.tr,
+                              style: const TextStyle(
+                                  fontSize: 13, color: Color(0xFF94A3B8))),
                         ],
                       ),
                     ],
@@ -1530,9 +1721,9 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                   const SizedBox(height: 24),
                   Container(height: 1, color: const Color(0xFFF1F5F9)),
                   const SizedBox(height: 24),
-              
+
                   // ── Usage (inside your build method) ─────────────────────────────────────────
-              
+
                   _buildTextField(
                     label: 'Extra Kilometres (optional)'.tr,
                     controller: extraKmController,
@@ -1542,7 +1733,7 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   ),
-              
+
                   _buildTextField(
                     label: 'Extra Minutes (optional)'.tr,
                     controller: extraMinController,
@@ -1552,29 +1743,37 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   ),
-              
+
                   _buildTextField(
                     label: 'Toll Charges (optional)'.tr,
                     controller: tollChargesController,
                     hintText: 'e.g. 5.00'.tr,
                     prefixIcon: Icons.toll_outlined,
                     prefixText: '₹ ',
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}'))],
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(
+                          RegExp(r'^\d+\.?\d{0,2}'))
+                    ],
                     accentColor: const Color(0xFF10B981),
                   ),
-              
+
                   _buildTextField(
                     label: 'Extra Advance Amount Taken By Driver'.tr,
                     controller: extraAdvanceAmountTakenByDriverController,
                     hintText: 'e.g. 5.00'.tr,
                     prefixIcon: Icons.toll_outlined,
                     prefixText: '₹ ',
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}'))],
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(
+                          RegExp(r'^\d+\.?\d{0,2}'))
+                    ],
                     accentColor: const Color(0xFF10B981),
                   ),
-              
+
                   // Action Buttons
                   Row(
                     children: [
@@ -1583,71 +1782,99 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                           onPressed: () => Get.back(),
                           style: TextButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE2E8F0))),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                side:
+                                    const BorderSide(color: Color(0xFFE2E8F0))),
                           ),
-                          child: Text('Cancel'.tr, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF64748B))),
+                          child: Text('Cancel'.tr,
+                              style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF64748B))),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         flex: 3,
                         child: ElevatedButton(
-                          onPressed: () {
-                            final String? extraKm = extraKmController.text.trim().isEmpty
-                                ? null : extraKmController.text.trim();
-                            final String? extraMin = extraMinController.text.trim().isEmpty
-                                ? null : extraMinController.text.trim();
-                            final String? tollCharges = tollChargesController.text.trim().isEmpty
-                                ? null : tollChargesController.text.trim();
-                            final String? extraAdvanceAmountTakenByDriver = extraAdvanceAmountTakenByDriverController.text.trim().isEmpty
-                                                        ? null : extraAdvanceAmountTakenByDriverController.text.trim();
-              
-                            Map<String, String?> bodyParams = {
+                          onPressed: () async {
+                            final String? extraKm =
+                                extraKmController.text.trim().isEmpty
+                                    ? null
+                                    : extraKmController.text.trim();
+                            final String? extraMin =
+                                extraMinController.text.trim().isEmpty
+                                    ? null
+                                    : extraMinController.text.trim();
+                            final String? tollCharges =
+                                tollChargesController.text.trim().isEmpty
+                                    ? null
+                                    : tollChargesController.text.trim();
+                            final String? extraAdvanceAmountTakenByDriver =
+                                extraAdvanceAmountTakenByDriverController.text
+                                        .trim()
+                                        .isEmpty
+                                    ? null
+                                    : extraAdvanceAmountTakenByDriverController
+                                        .text
+                                        .trim();
+
+                            final extraAmountKey =
+                                await controller.setExtraAmountRequest({
                               'id_ride': data.id.toString(),
-                              'id_user': data.idUserApp.toString(),
-                              'driver_name': '${data.prenomConducteur} ${data.nomConducteur}',
-                              'from_id': Preferences.getInt(Preferences.userId).toString(),
-                              'version': '2',
+                              'id_driver': data.idConducteur.toString(),
+                              'id_user_app': data.idUserApp.toString(),
                               'extra_km': extraKm,
                               'extra_min': extraMin,
-                              'toll_charge': tollCharges,       // null if not entered
-                              'extra_advance_amount_taken_by_driver': extraAdvanceAmountTakenByDriver,
-                            };
-              
-                            controller.setCompletedRequest(bodyParams, data).then((value) {
-                              if (value != null) {
-                                controller.getAllRides();
-                                Get.back();
-                                try {
-                                  showDialog(
-                                    context: context,
-                                    builder: (BuildContext context) => CustomDialogBox(
-                                      title: 'Completed Successfully'.tr,
-                                      descriptions: 'Ride Successfully completed.'.tr,
-                                      text: 'Ok'.tr,
-                                      onPress: () => Navigator.pop(context),
-                                      img: Image.asset('assets/images/green_checked.png'),
-                                    ),
-                                  );
-                                } catch (e) {
-                                  devlogError("error in show dialog");
-                                }
-                              }
+                              'toll_charge': tollCharges,
+                              'extra_advance_amount_taken_by_driver':
+                                  extraAdvanceAmountTakenByDriver,
                             });
+
+                            if (extraAmountKey == null ||
+                                extraAmountKey.trim().isEmpty) {
+                              ShowToastDialog.showToast(
+                                  "Unable to set extra amount. Please try again."
+                                      .tr);
+                              return;
+                            }
+
+                            final double extraAdvanceOverride =
+                                num.tryParse(extraAdvanceAmountTakenByDriver ??
+                                            "0")
+                                        ?.toDouble() ??
+                                    0.0;
+
+                            Get.back();
+                            _showPaymentMethodSheet(
+                              context,
+                              data,
+                              controller,
+                              extraAmountKey: extraAmountKey,
+                              extraAdvanceOverride: extraAdvanceOverride,
+                            );
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF0F172A),
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             elevation: 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14)),
                           ),
-                          child: Text('Complete Ride'.tr, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 0.1)),
+                          child: Text('Continue'.tr,
+                              style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.1)),
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(height: 22,)
+                  SizedBox(
+                    height: 22,
+                  )
                 ],
               ),
             ),
@@ -1676,7 +1903,10 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+          style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF475569)),
         ),
         const SizedBox(height: 8),
         TextFormField(
@@ -1684,26 +1914,42 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
           keyboardType: keyboardType,
           inputFormatters: inputFormatters,
           validator: validator,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: Color(0xFF0F172A)),
+          style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF0F172A)),
           decoration: InputDecoration(
             hintText: hintText,
             hintStyle: const TextStyle(color: Color(0xFFCBD5E1)),
             suffixText: suffixText,
-            suffixStyle: const TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w500, fontSize: 14),
+            suffixStyle: const TextStyle(
+                color: Color(0xFF64748B),
+                fontWeight: FontWeight.w500,
+                fontSize: 14),
             prefixText: prefixText,
-            prefixStyle: const TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600, fontSize: 15),
+            prefixStyle: const TextStyle(
+                color: Color(0xFF64748B),
+                fontWeight: FontWeight.w600,
+                fontSize: 15),
             prefixIcon: prefixIcon != null
                 ? Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Icon(prefixIcon, color: accentColor, size: 20),
-            )
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Icon(prefixIcon, color: accentColor, size: 20),
+                  )
                 : null,
             filled: true,
             fillColor: const Color(0xFFF8FAFC),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: accentColor, width: 1.5)),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+            enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+            focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: accentColor, width: 1.5)),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           ),
         ),
         const SizedBox(height: 16),
@@ -1722,7 +1968,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
         return StatefulBuilder(
           builder: (context, setState) {
             return Dialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24)),
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -1737,7 +1984,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.campaign, color: ConstantColors.primary, size: 24),
+                            Icon(Icons.campaign,
+                                color: ConstantColors.primary, size: 24),
                             const SizedBox(width: 8),
                             const Text(
                               "Announcements",
@@ -1777,17 +2025,33 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                             itemBuilder: (context, index, realIdx) {
                               return GestureDetector(
                                 onTap: () {
-                                  launchURL(homeController.imageListHeader[index].url!);
+                                  launchURL(homeController
+                                      .imageListHeader[index].url!);
                                 },
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(16),
-                                  child: homeController.imageListHeader[index].image.toString() == "null" || homeController.imageListHeader[index].image.toString() == ""
+                                  child: homeController
+                                                  .imageListHeader[index].image
+                                                  .toString() ==
+                                              "null" ||
+                                          homeController
+                                                  .imageListHeader[index].image
+                                                  .toString() ==
+                                              ""
                                       ? Icon(Icons.image)
                                       : CachedNetworkImage(
-                                          imageUrl: homeController.imageListHeader[index].image!,
+                                          imageUrl: homeController
+                                              .imageListHeader[index].image!,
                                           fit: BoxFit.cover,
-                                          progressIndicatorBuilder: (context, url, progress) => Center(child: CircularProgressIndicator(value: progress.progress)),
-                                          errorWidget: (context, url, error) => const Icon(Icons.image),
+                                          progressIndicatorBuilder: (context,
+                                                  url, progress) =>
+                                              Center(
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                          value: progress
+                                                              .progress)),
+                                          errorWidget: (context, url, error) =>
+                                              const Icon(Icons.image),
                                         ),
                                 ),
                               );
@@ -1799,16 +2063,23 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                             right: 0,
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
-                              children: homeController.imageListHeader.asMap().entries.map((entry) {
+                              children: homeController.imageListHeader
+                                  .asMap()
+                                  .entries
+                                  .map((entry) {
                                 return GestureDetector(
-                                  onTap: () => controller.animateToPage(entry.key),
+                                  onTap: () =>
+                                      controller.animateToPage(entry.key),
                                   child: Container(
                                     width: current == entry.key ? 24 : 8,
                                     height: 8,
-                                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                                    margin: const EdgeInsets.symmetric(
+                                        horizontal: 4),
                                     decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(4),
-                                      color: current == entry.key ? ConstantColors.primary : Colors.white.withOpacity(0.5),
+                                      color: current == entry.key
+                                          ? ConstantColors.primary
+                                          : Colors.white.withOpacity(0.5),
                                     ),
                                   ),
                                 );
@@ -1834,7 +2105,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
 
   final resonController = TextEditingController();
 
-  buildShowBottomSheet(BuildContext context, RideData data, AllRidesController controller) {
+  buildShowBottomSheet(
+      BuildContext context, RideData data, AllRidesController controller) {
     return showModalBottomSheet(
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.only(
@@ -1876,7 +2148,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                             color: Colors.red[50],
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Icon(Icons.cancel_outlined, color: Colors.red[700], size: 24),
+                          child: Icon(Icons.cancel_outlined,
+                              color: Colors.red[700], size: 24),
                         ),
                         const SizedBox(width: 12),
                         Text(
@@ -1915,7 +2188,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: ConstantColors.primary, width: 2),
+                          borderSide: BorderSide(
+                              color: ConstantColors.primary, width: 2),
                         ),
                       ),
                     ),
@@ -1955,27 +2229,39 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                       Map<String, String> bodyParams = {
                                         'id_ride': data.id.toString(),
                                         'id_user': data.idUserApp.toString(),
-                                        'name': '${data.prenomConducteur} ${data.nomConducteur}',
-                                        'from_id': Preferences.getInt(Preferences.userId).toString(),
-                                        'user_cat': controller.userModel!.userData!.userCat.toString(),
-                                        'reason': resonController.text.toString(),
+                                        'name':
+                                            '${data.prenomConducteur} ${data.nomConducteur}',
+                                        'from_id': Preferences.getInt(
+                                                Preferences.userId)
+                                            .toString(),
+                                        'user_cat': controller
+                                            .userModel!.userData!.userCat
+                                            .toString(),
+                                        'reason':
+                                            resonController.text.toString(),
                                         "version": "2"
                                       };
-                                      controller.canceledRide(bodyParams).then((value) {
+                                      controller
+                                          .canceledRide(bodyParams)
+                                          .then((value) {
                                         Get.back();
                                         if (value != null) {
                                           resonController.clear();
                                           showDialog(
                                             context: context,
-                                            builder: (BuildContext context) => CustomDialogBox(
+                                            builder: (BuildContext context) =>
+                                                CustomDialogBox(
                                               title: "Rejected Successfully".tr,
-                                              descriptions: "Ride Successfully rejected.".tr,
+                                              descriptions:
+                                                  "Ride Successfully rejected."
+                                                      .tr,
                                               text: "Ok".tr,
                                               onPress: () {
                                                 Get.back();
                                                 controller.getAllRides();
                                               },
-                                              img: Image.asset('assets/images/green_checked.png'),
+                                              img: Image.asset(
+                                                  'assets/images/green_checked.png'),
                                             ),
                                           );
                                         }
@@ -1984,7 +2270,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                   ),
                                 );
                               } else {
-                                ShowToastDialog.showToast("Please enter a reason".tr);
+                                ShowToastDialog.showToast(
+                                    "Please enter a reason".tr);
                               }
                             },
                           ),
@@ -2002,19 +2289,81 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
     );
   }
 
+  void _showPaymentMethodSheet(
+    BuildContext context,
+    RideData data,
+    AllRidesController controller, {
+    String? extraAmountKey,
+    double? extraAdvanceOverride,
+  })
+  {
 
-  void _showPaymentMethodSheet(BuildContext context, RideData data, AllRidesController controller) {
+    if (controller.paymentSettingModel.value.cash == null &&
+        controller.paymentSettingModel.value.razorpay == null) {
+      controller.paymentSettingModel.value = MainPageController.getPaymentSetting();
+      devlog("🔄 Force reloaded payment settings in sheet");
+      devlog("cash: ${controller.paymentSettingModel.value.cash?.isEnabled}");
+      devlog("razorpay: ${controller.paymentSettingModel.value.razorpay?.isEnabled}");
+    }
+
     // Payment methods list
+// ─── DEBUG LOG START ───────────────────────────────────────────
+    devlog("═══════════════════════════════════════════");
+    devlog("🔍 _showPaymentMethodSheet() called");
+    devlog("═══════════════════════════════════════════");
+
+    final psm = controller.paymentSettingModel.value;
+
+
+    // Cash
+    devlog("💵 cash object null?      ${psm.cash == null}");
+    devlog("💵 cash.isEnabled:        '${psm.cash?.isEnabled}'");
+    // NOTE: Your Cash Visibility logic is INVERTED — visible when isEnabled != 'true'
+    // So if isEnabled is null or 'false', cash SHOWS. Double-check this!
+    devlog("💵 cash WILL SHOW?        ${psm.cash?.isEnabled != 'true'}");
+
+    // Wallet
+    devlog("👛 wallet object null?    ${psm.myWallet == null}");
+    devlog("👛 wallet.isEnabled:      '${psm.myWallet?.isEnabled}'");
+    devlog("👛 wallet WILL SHOW?      ${psm.myWallet?.isEnabled == 'true'}");
+
+    // Stripe
+    devlog("💳 stripe object null?    ${psm.strip == null}");
+    devlog("💳 stripe.isEnabled:      '${psm.strip?.isEnabled}'");
+    devlog("💳 stripe WILL SHOW?      ${psm.strip?.isEnabled == 'true'}");
+
+    // RazorPay
+    devlog("🪒 razorpay object null?  ${psm.razorpay == null}");
+    devlog("🪒 razorpay.isEnabled:    '${psm.razorpay?.isEnabled}'");
+    devlog("🪒 razorpay WILL SHOW?    ${psm.razorpay?.isEnabled == 'true'}");
+
+    // Wallet amount & total
+    devlog("👛 walletAmount:          '${controller.walletAmount}'");
+    devlog("💰 getTotalAmount():      '${controller.getTotalAmount()}'");
+
+    // Selected radio
+    devlog("🔘 selectedRadioTile:     '${controller.selectedRadioTile.value}'");
+    devlog("🔘 paymentMethod:         '${controller.paymentMethod}'");
+    devlog("═══════════════════════════════════════════");
+    // ─── DEBUG LOG END ─────────────────────────────────────────────
 
     // Track selected method — pre-select based on current data if available
     String selectedId = controller.paymentMethod ?? 'cash';
-    final double extraAdvance =
-        num.tryParse(data.extraAdvanceAmountTakenByDriver?.toString() ?? "0")?.toDouble() ?? 0.0;
+    final double extraAdvance = extraAdvanceOverride ??
+        (num.tryParse(data.extraAdvanceAmountTakenByDriver?.toString() ?? "0")
+                ?.toDouble() ??
+            0.0);
 
-    final double remaining =
-        num.tryParse(data.remainingPayment?.toString() ?? "0")?.toDouble() ?? 0.0;
-
-    final double payableAmount = (remaining - extraAdvance).clamp(0, double.infinity);
+    final rideId = data.id?.toString() ?? '';
+    final double remaining = (rideId.isNotEmpty
+            ? controller.remainingPaymentByRideId[rideId]
+            : null) ??
+        (num.tryParse(data.remainingPayment?.toString() ?? "0")?.toDouble() ??
+            0.0);
+    final double payableAmount =
+        (remaining).clamp(0, double.infinity);
+    devlog("remaining--->${remaining}");
+    devlog("extraAdvance--->${extraAdvance}");
 
     final String payableAmountText = payableAmount.toString();
 
@@ -2030,7 +2379,10 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                 color: Colors.white,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
                 boxShadow: [
-                  BoxShadow(color: Color(0x1A000000), blurRadius: 24, offset: Offset(0, -4)),
+                  BoxShadow(
+                      color: Color(0x1A000000),
+                      blurRadius: 24,
+                      offset: Offset(0, -4)),
                 ],
               ),
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 40),
@@ -2060,7 +2412,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                           color: const Color(0xFFEFF6FF),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.payment_outlined, color: Color(0xFF2563EB), size: 22),
+                        child: const Icon(Icons.payment_outlined,
+                            color: Color(0xFF2563EB), size: 22),
                       ),
                       const SizedBox(width: 12),
                       Column(
@@ -2077,7 +2430,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                           ),
                           Text(
                             'Select how the customer will pay'.tr,
-                            style: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                            style: const TextStyle(
+                                fontSize: 13, color: Color(0xFF94A3B8)),
                           ),
                         ],
                       ),
@@ -2094,7 +2448,6 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-
                           Padding(
                             padding: const EdgeInsets.only(left: 8.0),
                             child: Text(
@@ -2107,13 +2460,18 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                               ),
                             ),
                           ),
-
-                          SizedBox(height: 10,),
-
+                          SizedBox(
+                            height: 10,
+                          ),
                           Visibility(
-                            visible: controller.paymentSettingModel.value.cash?.isEnabled != "true" ? true : false,
+                            visible: controller.paymentSettingModel.value.cash
+                                        ?.isEnabled !=
+                                    "true"
+                                ? true
+                                : false,
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 3.0, horizontal: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 3.0, horizontal: 2),
                               child: Card(
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
@@ -2121,10 +2479,16 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                 elevation: controller.cash.value ? 0 : 2,
                                 child: RadioListTile(
                                   shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8), side: BorderSide(color: controller.cash.value ? ConstantColors.primary : Colors.transparent)),
-                                  controlAffinity: ListTileControlAffinity.trailing,
+                                      borderRadius: BorderRadius.circular(8),
+                                      side: BorderSide(
+                                          color: controller.cash.value
+                                              ? ConstantColors.primary
+                                              : Colors.transparent)),
+                                  controlAffinity:
+                                      ListTileControlAffinity.trailing,
                                   value: "Cash",
-                                  groupValue: controller.selectedRadioTile.value,
+                                  groupValue:
+                                      controller.selectedRadioTile.value,
                                   onChanged: (String? value) {
                                     controller.stripe = false.obs;
                                     controller.wallet = false.obs;
@@ -2137,7 +2501,13 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                     controller.mercadoPago = false.obs;
                                     controller.payFast = false.obs;
                                     controller.selectedRadioTile.value = value!;
-                                    controller.paymentMethodId = controller.paymentSettingModel.value.cash!.idPaymentMethod.toString().obs;
+                                    controller.paymentMethodId = controller
+                                        .paymentSettingModel
+                                        .value
+                                        .cash!
+                                        .idPaymentMethod
+                                        .toString()
+                                        .obs;
                                   },
                                   selected: controller.cash.value,
                                   contentPadding: const EdgeInsets.symmetric(
@@ -2149,15 +2519,19 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                       Container(
                                           decoration: BoxDecoration(
                                             color: Colors.blueGrey.shade50,
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
                                           ),
                                           child: Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 10),
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 4.0, horizontal: 10),
                                             child: SizedBox(
                                               width: 80,
                                               height: 35,
                                               child: Padding(
-                                                padding: const EdgeInsets.symmetric(vertical: 6.0),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 6.0),
                                                 child: Image.asset(
                                                   "assets/images/cash.png",
                                                 ),
@@ -2176,9 +2550,14 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                             ),
                           ),
                           Visibility(
-                            visible: controller.paymentSettingModel.value.myWallet?.isEnabled == "true" ? true : false,
+                            visible: controller.paymentSettingModel.value
+                                        .myWallet?.isEnabled ==
+                                    "true"
+                                ? true
+                                : false,
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 3.0, horizontal: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 3.0, horizontal: 2),
                               child: Card(
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
@@ -2186,21 +2565,36 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                 elevation: controller.wallet.value ? 0 : 2,
                                 child: RadioListTile(
                                   shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8), side: BorderSide(color: controller.wallet.value ? ConstantColors.primary : Colors.transparent)),
-                                  controlAffinity: ListTileControlAffinity.trailing,
+                                      borderRadius: BorderRadius.circular(8),
+                                      side: BorderSide(
+                                          color: controller.wallet.value
+                                              ? ConstantColors.primary
+                                              : Colors.transparent)),
+                                  controlAffinity:
+                                      ListTileControlAffinity.trailing,
                                   value: "Wallet",
-                                  groupValue: controller.selectedRadioTile.value,
+                                  groupValue:
+                                      controller.selectedRadioTile.value,
                                   onChanged: (String? value) {
                                     try {
                                       controller.stripe = false.obs;
-                                      if (double.parse(controller.walletAmount.toString()) >= controller.getTotalAmount()) {
+                                      if (double.parse(controller.walletAmount
+                                              .toString()) >=
+                                          controller.getTotalAmount()) {
                                         controller.wallet = true.obs;
-                                        controller.selectedRadioTile.value = value!;
-                                        controller.paymentMethodId = controller.paymentSettingModel.value.myWallet!.idPaymentMethod.toString().obs;
+                                        controller.selectedRadioTile.value =
+                                            value!;
+                                        controller.paymentMethodId = controller
+                                            .paymentSettingModel
+                                            .value
+                                            .myWallet!
+                                            .idPaymentMethod
+                                            .toString()
+                                            .obs;
                                       } else {
                                         controller.wallet = false.obs;
                                       }
-                      
+
                                       controller.cash = false.obs;
                                       controller.razorPay = false.obs;
                                       controller.payTm = false.obs;
@@ -2221,15 +2615,19 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                       Container(
                                           decoration: BoxDecoration(
                                             color: Colors.blueGrey.shade50,
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
                                           ),
                                           child: Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 10),
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 4.0, horizontal: 10),
                                             child: SizedBox(
                                               width: 80,
                                               height: 35,
                                               child: Padding(
-                                                padding: const EdgeInsets.symmetric(vertical: 6.0),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 6.0),
                                                 child: Image.asset(
                                                   "assets/icons/walltet_icons.png",
                                                 ),
@@ -2241,11 +2639,15 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                       ),
                                       Expanded(
                                         child: Column(
-                                          mainAxisAlignment: MainAxisAlignment.end,
-                                          crossAxisAlignment: CrossAxisAlignment.end,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.end,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.end,
                                           children: [
                                             Row(
-                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
                                               children: [
                                                 Text("Wallet".tr),
                                                 const Spacer(),
@@ -2278,9 +2680,14 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                             ),
                           ),
                           Visibility(
-                            visible: controller.paymentSettingModel.value.strip?.isEnabled == "true" ? true : false,
+                            visible: controller.paymentSettingModel.value.strip
+                                        ?.isEnabled ==
+                                    "true"
+                                ? true
+                                : false,
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 3.0, horizontal: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 3.0, horizontal: 2),
                               child: Card(
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
@@ -2288,10 +2695,16 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                 elevation: controller.stripe.value ? 0 : 2,
                                 child: RadioListTile(
                                   shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8), side: BorderSide(color: controller.stripe.value ? ConstantColors.primary : Colors.transparent)),
-                                  controlAffinity: ListTileControlAffinity.trailing,
+                                      borderRadius: BorderRadius.circular(8),
+                                      side: BorderSide(
+                                          color: controller.stripe.value
+                                              ? ConstantColors.primary
+                                              : Colors.transparent)),
+                                  controlAffinity:
+                                      ListTileControlAffinity.trailing,
                                   value: "Stripe",
-                                  groupValue: controller.selectedRadioTile.value,
+                                  groupValue:
+                                      controller.selectedRadioTile.value,
                                   onChanged: (String? value) {
                                     controller.stripe = true.obs;
                                     controller.wallet = false.obs;
@@ -2304,7 +2717,13 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                     controller.mercadoPago = false.obs;
                                     controller.payFast = false.obs;
                                     controller.selectedRadioTile.value = value!;
-                                    controller.paymentMethodId = controller.paymentSettingModel.value.strip!.idPaymentMethod.toString().obs;
+                                    controller.paymentMethodId = controller
+                                        .paymentSettingModel
+                                        .value
+                                        .strip!
+                                        .idPaymentMethod
+                                        .toString()
+                                        .obs;
                                   },
                                   selected: controller.stripe.value,
                                   contentPadding: const EdgeInsets.symmetric(
@@ -2316,15 +2735,19 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                       Container(
                                           decoration: BoxDecoration(
                                             color: Colors.blueGrey.shade50,
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
                                           ),
                                           child: Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 10),
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 4.0, horizontal: 10),
                                             child: SizedBox(
                                               width: 80,
                                               height: 35,
                                               child: Padding(
-                                                padding: const EdgeInsets.symmetric(vertical: 6.0),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 6.0),
                                                 child: Image.asset(
                                                   "assets/images/stripe.png",
                                                 ),
@@ -2343,9 +2766,14 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                             ),
                           ),
                           Visibility(
-                            visible: controller.paymentSettingModel.value.payStack?.isEnabled == "true" ? true : false,
+                            visible: controller.paymentSettingModel.value
+                                        .payStack?.isEnabled ==
+                                    "true"
+                                ? true
+                                : false,
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 3.0, horizontal: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 3.0, horizontal: 2),
                               child: Card(
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
@@ -2353,10 +2781,16 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                 elevation: controller.payStack.value ? 0 : 2,
                                 child: RadioListTile(
                                   shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8), side: BorderSide(color: controller.payStack.value ? ConstantColors.primary : Colors.transparent)),
-                                  controlAffinity: ListTileControlAffinity.trailing,
+                                      borderRadius: BorderRadius.circular(8),
+                                      side: BorderSide(
+                                          color: controller.payStack.value
+                                              ? ConstantColors.primary
+                                              : Colors.transparent)),
+                                  controlAffinity:
+                                      ListTileControlAffinity.trailing,
                                   value: "PayStack",
-                                  groupValue: controller.selectedRadioTile.value,
+                                  groupValue:
+                                      controller.selectedRadioTile.value,
                                   onChanged: (String? value) {
                                     controller.stripe = false.obs;
                                     controller.wallet = false.obs;
@@ -2369,7 +2803,13 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                     controller.mercadoPago = false.obs;
                                     controller.payFast = false.obs;
                                     controller.selectedRadioTile.value = value!;
-                                    controller.paymentMethodId = controller.paymentSettingModel.value.payStack!.idPaymentMethod.toString().obs;
+                                    controller.paymentMethodId = controller
+                                        .paymentSettingModel
+                                        .value
+                                        .payStack!
+                                        .idPaymentMethod
+                                        .toString()
+                                        .obs;
                                   },
                                   selected: controller.payStack.value,
                                   //selectedRadioTile == "strip" ? true : false,
@@ -2382,15 +2822,19 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                       Container(
                                           decoration: BoxDecoration(
                                             color: Colors.blueGrey.shade50,
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
                                           ),
                                           child: Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 10),
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 4.0, horizontal: 10),
                                             child: SizedBox(
                                               width: 80,
                                               height: 35,
                                               child: Padding(
-                                                padding: const EdgeInsets.symmetric(vertical: 6.0),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 6.0),
                                                 child: Image.asset(
                                                   "assets/images/paystack.png",
                                                 ),
@@ -2409,9 +2853,14 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                             ),
                           ),
                           Visibility(
-                            visible: controller.paymentSettingModel.value.flutterWave?.isEnabled == "true" ? true : false,
+                            visible: controller.paymentSettingModel.value
+                                        .flutterWave?.isEnabled ==
+                                    "true"
+                                ? true
+                                : false,
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 3.0, horizontal: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 3.0, horizontal: 2),
                               child: Card(
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
@@ -2419,10 +2868,16 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                 elevation: controller.flutterWave.value ? 0 : 2,
                                 child: RadioListTile(
                                   shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8), side: BorderSide(color: controller.flutterWave.value ? ConstantColors.primary : Colors.transparent)),
-                                  controlAffinity: ListTileControlAffinity.trailing,
+                                      borderRadius: BorderRadius.circular(8),
+                                      side: BorderSide(
+                                          color: controller.flutterWave.value
+                                              ? ConstantColors.primary
+                                              : Colors.transparent)),
+                                  controlAffinity:
+                                      ListTileControlAffinity.trailing,
                                   value: "FlutterWave",
-                                  groupValue: controller.selectedRadioTile.value,
+                                  groupValue:
+                                      controller.selectedRadioTile.value,
                                   onChanged: (String? value) {
                                     controller.stripe = false.obs;
                                     controller.wallet = false.obs;
@@ -2435,7 +2890,10 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                     controller.mercadoPago = false.obs;
                                     controller.payFast = false.obs;
                                     controller.selectedRadioTile.value = value!;
-                                    controller.paymentMethodId.value = controller.paymentSettingModel.value.flutterWave!.idPaymentMethod.toString();
+                                    controller.paymentMethodId.value =
+                                        controller.paymentSettingModel.value
+                                            .flutterWave!.idPaymentMethod
+                                            .toString();
                                   },
                                   selected: controller.flutterWave.value,
                                   contentPadding: const EdgeInsets.symmetric(
@@ -2447,15 +2905,19 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                       Container(
                                           decoration: BoxDecoration(
                                             color: Colors.blueGrey.shade50,
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
                                           ),
                                           child: Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 10),
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 4.0, horizontal: 10),
                                             child: SizedBox(
                                               width: 80,
                                               height: 35,
                                               child: Padding(
-                                                padding: const EdgeInsets.symmetric(vertical: 6.0),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 6.0),
                                                 child: Image.asset(
                                                   "assets/images/flutterwave.png",
                                                 ),
@@ -2474,9 +2936,14 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                             ),
                           ),
                           Visibility(
-                            visible: controller.paymentSettingModel.value.razorpay?.isEnabled == "true" ? true : false,
+                            visible: controller.paymentSettingModel.value
+                                        .razorpay?.isEnabled ==
+                                    "true"
+                                ? true
+                                : false,
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 3.0, horizontal: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 3.0, horizontal: 2),
                               child: Card(
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
@@ -2484,13 +2951,19 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                 elevation: controller.razorPay.value ? 0 : 2,
                                 child: RadioListTile(
                                   shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8), side: BorderSide(color: controller.razorPay.value ? ConstantColors.primary : Colors.transparent)),
+                                      borderRadius: BorderRadius.circular(8),
+                                      side: BorderSide(
+                                          color: controller.razorPay.value
+                                              ? ConstantColors.primary
+                                              : Colors.transparent)),
                                   contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 6,
                                   ),
-                                  controlAffinity: ListTileControlAffinity.trailing,
+                                  controlAffinity:
+                                      ListTileControlAffinity.trailing,
                                   value: "RazorPay",
-                                  groupValue: controller.selectedRadioTile.value,
+                                  groupValue:
+                                      controller.selectedRadioTile.value,
                                   onChanged: (String? value) {
                                     controller.stripe = false.obs;
                                     controller.wallet = false.obs;
@@ -2503,7 +2976,10 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                     controller.mercadoPago = false.obs;
                                     controller.payFast = false.obs;
                                     controller.selectedRadioTile.value = value!;
-                                    controller.paymentMethodId.value = controller.paymentSettingModel.value.razorpay!.idPaymentMethod.toString();
+                                    controller.paymentMethodId.value =
+                                        controller.paymentSettingModel.value
+                                            .razorpay!.idPaymentMethod
+                                            .toString();
                                   },
                                   selected: controller.razorPay.value,
                                   title: Row(
@@ -2512,11 +2988,17 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                       Container(
                                           decoration: BoxDecoration(
                                             color: Colors.blueGrey.shade50,
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
                                           ),
                                           child: Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 3.0, horizontal: 10),
-                                            child: SizedBox(width: 80, height: 35, child: Image.asset("assets/images/razorpay_@3x.png")),
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 3.0, horizontal: 10),
+                                            child: SizedBox(
+                                                width: 80,
+                                                height: 35,
+                                                child: Image.asset(
+                                                    "assets/images/razorpay_@3x.png")),
                                           )),
                                       const SizedBox(
                                         width: 20,
@@ -2530,9 +3012,14 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                             ),
                           ),
                           Visibility(
-                            visible: controller.paymentSettingModel.value.payFast?.isEnabled == "true" ? true : false,
+                            visible: controller.paymentSettingModel.value
+                                        .payFast?.isEnabled ==
+                                    "true"
+                                ? true
+                                : false,
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 4.0, horizontal: 2),
                               child: Card(
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
@@ -2540,10 +3027,16 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                 elevation: controller.payFast.value ? 0 : 2,
                                 child: RadioListTile(
                                   shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8), side: BorderSide(color: controller.payFast.value ? ConstantColors.primary : Colors.transparent)),
-                                  controlAffinity: ListTileControlAffinity.trailing,
+                                      borderRadius: BorderRadius.circular(8),
+                                      side: BorderSide(
+                                          color: controller.payFast.value
+                                              ? ConstantColors.primary
+                                              : Colors.transparent)),
+                                  controlAffinity:
+                                      ListTileControlAffinity.trailing,
                                   value: "PayFast",
-                                  groupValue: controller.selectedRadioTile.value,
+                                  groupValue:
+                                      controller.selectedRadioTile.value,
                                   onChanged: (String? value) {
                                     controller.stripe = false.obs;
                                     controller.wallet = false.obs;
@@ -2556,7 +3049,10 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                     controller.mercadoPago = false.obs;
                                     controller.payFast = true.obs;
                                     controller.selectedRadioTile.value = value!;
-                                    controller.paymentMethodId.value = controller.paymentSettingModel.value.payFast!.idPaymentMethod.toString();
+                                    controller.paymentMethodId.value =
+                                        controller.paymentSettingModel.value
+                                            .payFast!.idPaymentMethod
+                                            .toString();
                                   },
                                   selected: controller.payFast.value,
                                   //selectedRadioTile == "strip" ? true : false,
@@ -2569,15 +3065,19 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                       Container(
                                           decoration: BoxDecoration(
                                             color: Colors.blueGrey.shade50,
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
                                           ),
                                           child: Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 10),
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 4.0, horizontal: 10),
                                             child: SizedBox(
                                               width: 80,
                                               height: 35,
                                               child: Padding(
-                                                padding: const EdgeInsets.symmetric(vertical: 6.0),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 6.0),
                                                 child: Image.asset(
                                                   "assets/images/payfast.png",
                                                 ),
@@ -2596,9 +3096,14 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                             ),
                           ),
                           Visibility(
-                            visible: controller.paymentSettingModel.value.paytm?.isEnabled == "true" ? true : false,
+                            visible: controller.paymentSettingModel.value.paytm
+                                        ?.isEnabled ==
+                                    "true"
+                                ? true
+                                : false,
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 3.0, horizontal: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 3.0, horizontal: 2),
                               child: Card(
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
@@ -2606,13 +3111,19 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                 elevation: controller.payTm.value ? 0 : 2,
                                 child: RadioListTile(
                                   shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8), side: BorderSide(color: controller.payTm.value ? ConstantColors.primary : Colors.transparent)),
+                                      borderRadius: BorderRadius.circular(8),
+                                      side: BorderSide(
+                                          color: controller.payTm.value
+                                              ? ConstantColors.primary
+                                              : Colors.transparent)),
                                   contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 6,
                                   ),
-                                  controlAffinity: ListTileControlAffinity.trailing,
+                                  controlAffinity:
+                                      ListTileControlAffinity.trailing,
                                   value: "PayTm",
-                                  groupValue: controller.selectedRadioTile.value,
+                                  groupValue:
+                                      controller.selectedRadioTile.value,
                                   onChanged: (String? value) {
                                     controller.stripe = false.obs;
                                     controller.wallet = false.obs;
@@ -2625,7 +3136,10 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                     controller.mercadoPago = false.obs;
                                     controller.payFast = false.obs;
                                     controller.selectedRadioTile.value = value!;
-                                    controller.paymentMethodId.value = controller.paymentSettingModel.value.paytm!.idPaymentMethod.toString();
+                                    controller.paymentMethodId.value =
+                                        controller.paymentSettingModel.value
+                                            .paytm!.idPaymentMethod
+                                            .toString();
                                   },
                                   selected: controller.payTm.value,
                                   title: Row(
@@ -2634,15 +3148,18 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                       Container(
                                           decoration: BoxDecoration(
                                             color: Colors.blueGrey.shade50,
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
                                           ),
                                           child: Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 3.0, horizontal: 10),
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 3.0, horizontal: 10),
                                             child: SizedBox(
                                                 width: 80,
                                                 height: 35,
                                                 child: Padding(
-                                                  padding: const EdgeInsets.symmetric(vertical: 3.0),
+                                                  padding: const EdgeInsets
+                                                      .symmetric(vertical: 3.0),
                                                   child: Image.asset(
                                                     "assets/images/paytm_@3x.png",
                                                   ),
@@ -2660,9 +3177,14 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                             ),
                           ),
                           Visibility(
-                            visible: controller.paymentSettingModel.value.mercadopago?.isEnabled == "true" ? true : false,
+                            visible: controller.paymentSettingModel.value
+                                        .mercadopago?.isEnabled ==
+                                    "true"
+                                ? true
+                                : false,
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 4.0, horizontal: 2),
                               child: Card(
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
@@ -2670,10 +3192,16 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                 elevation: controller.mercadoPago.value ? 0 : 2,
                                 child: RadioListTile(
                                   shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8), side: BorderSide(color: controller.mercadoPago.value ? ConstantColors.primary : Colors.transparent)),
-                                  controlAffinity: ListTileControlAffinity.trailing,
+                                      borderRadius: BorderRadius.circular(8),
+                                      side: BorderSide(
+                                          color: controller.mercadoPago.value
+                                              ? ConstantColors.primary
+                                              : Colors.transparent)),
+                                  controlAffinity:
+                                      ListTileControlAffinity.trailing,
                                   value: "MercadoPago",
-                                  groupValue: controller.selectedRadioTile.value,
+                                  groupValue:
+                                      controller.selectedRadioTile.value,
                                   onChanged: (String? value) {
                                     controller.stripe = false.obs;
                                     controller.wallet = false.obs;
@@ -2686,7 +3214,10 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                     controller.mercadoPago = true.obs;
                                     controller.payFast = false.obs;
                                     controller.selectedRadioTile.value = value!;
-                                    controller.paymentMethodId.value = controller.paymentSettingModel.value.mercadopago!.idPaymentMethod.toString();
+                                    controller.paymentMethodId.value =
+                                        controller.paymentSettingModel.value
+                                            .mercadopago!.idPaymentMethod
+                                            .toString();
                                   },
                                   selected: controller.mercadoPago.value,
                                   contentPadding: const EdgeInsets.symmetric(
@@ -2698,15 +3229,19 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                       Container(
                                           decoration: BoxDecoration(
                                             color: Colors.blueGrey.shade50,
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
                                           ),
                                           child: Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 10),
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 4.0, horizontal: 10),
                                             child: SizedBox(
                                               width: 80,
                                               height: 35,
                                               child: Padding(
-                                                padding: const EdgeInsets.symmetric(vertical: 6.0),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        vertical: 6.0),
                                                 child: Image.asset(
                                                   "assets/images/mercadopago.png",
                                                 ),
@@ -2725,9 +3260,14 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                             ),
                           ),
                           Visibility(
-                            visible: controller.paymentSettingModel.value.payPal?.isEnabled == "true" ? true : false,
+                            visible: controller.paymentSettingModel.value.payPal
+                                        ?.isEnabled ==
+                                    "true"
+                                ? true
+                                : false,
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 3.0, horizontal: 2),
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 3.0, horizontal: 2),
                               child: Card(
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
@@ -2735,13 +3275,19 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                 elevation: controller.paypal.value ? 0 : 2,
                                 child: RadioListTile(
                                   shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8), side: BorderSide(color: controller.paypal.value ? ConstantColors.primary : Colors.transparent)),
+                                      borderRadius: BorderRadius.circular(8),
+                                      side: BorderSide(
+                                          color: controller.paypal.value
+                                              ? ConstantColors.primary
+                                              : Colors.transparent)),
                                   contentPadding: const EdgeInsets.symmetric(
                                     horizontal: 6,
                                   ),
-                                  controlAffinity: ListTileControlAffinity.trailing,
+                                  controlAffinity:
+                                      ListTileControlAffinity.trailing,
                                   value: "PayPal",
-                                  groupValue: controller.selectedRadioTile.value,
+                                  groupValue:
+                                      controller.selectedRadioTile.value,
                                   onChanged: (String? value) {
                                     controller.stripe = false.obs;
                                     controller.wallet = false.obs;
@@ -2754,7 +3300,10 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                     controller.mercadoPago = false.obs;
                                     controller.payFast = false.obs;
                                     controller.selectedRadioTile.value = value!;
-                                    controller.paymentMethodId.value = controller.paymentSettingModel.value.payPal!.idPaymentMethod.toString();
+                                    controller.paymentMethodId.value =
+                                        controller.paymentSettingModel.value
+                                            .payPal!.idPaymentMethod
+                                            .toString();
                                   },
                                   selected: controller.paypal.value,
                                   title: Row(
@@ -2763,16 +3312,20 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                                       Container(
                                           decoration: BoxDecoration(
                                             color: Colors.blueGrey.shade50,
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
                                           ),
                                           child: Padding(
-                                            padding: const EdgeInsets.symmetric(vertical: 3.0, horizontal: 10),
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 3.0, horizontal: 10),
                                             child: SizedBox(
                                                 width: 80,
                                                 height: 35,
                                                 child: Padding(
-                                                  padding: const EdgeInsets.symmetric(vertical: 3.0),
-                                                  child: Image.asset("assets/images/paypal_@3x.png"),
+                                                  padding: const EdgeInsets
+                                                      .symmetric(vertical: 3.0),
+                                                  child: Image.asset(
+                                                      "assets/images/paypal_@3x.png"),
                                                 )),
                                           )),
                                       const SizedBox(
@@ -2791,7 +3344,6 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                     ),
                   ),
 
-
                   const SizedBox(height: 8),
 
                   // Confirm button
@@ -2799,64 +3351,107 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: () async {
-
                         // Save / apply selected payment method
                         // You can call your controller method here, e.g.:
                         // controller.updatePaymentMethod(data.id, selectedId);
                         controller.paymentMethod = selectedId;
 
-                        final double extraAdvance =
-                            num.tryParse(data.extraAdvanceAmountTakenByDriver?.toString() ?? "0")?.toDouble() ?? 0.0;
+                        final double extraAdvance = num.tryParse(data
+                                        .extraAdvanceAmountTakenByDriver
+                                        ?.toString() ??
+                                    "0")
+                                ?.toDouble() ??
+                            0.0;
 
-                        final double remaining =
-                            num.tryParse(data.remainingPayment?.toString() ?? "0")?.toDouble() ?? 0.0;
+                        final rideId = data.id?.toString() ?? '';
+                        final double remaining = (rideId.isNotEmpty
+                                ? controller.remainingPaymentByRideId[rideId]
+                                : null) ??
+                            (num.tryParse(data.remainingPayment?.toString() ??
+                                        "0")
+                                    ?.toDouble() ??
+                                0.0);
 
-                        final double payableAmount = (remaining - extraAdvance).clamp(0, double.infinity);
+                        final double payableAmount = (remaining)
+                            .clamp(0, double.infinity);
 
-                        final String payableAmountText = payableAmount.toString();
+                        final String payableAmountText =
+                            payableAmount.toString();
 
                         if (controller.selectedRadioTile.value == "RazorPay") {
                           Get.back();
-                          final imageUrl = await controller.createRazorpayQrImageUrl(amount: payableAmount,
+                          final imageUrl =
+                              await controller.createRazorpayQrImageUrl(
+                            amount: payableAmount,
                             rideId: data.id ?? '',
                           );
                           if (imageUrl != null && mounted) {
-                            Get.to(() => RazorpayQrFullScreen(imageUrl: imageUrl));
+                            Get.to(() => RazorpayQrFullScreen(
+                                  imageUrl: imageUrl,
+                                  rideData: data,
+                                  extraAmountKey: extraAmountKey,
+                                ));
                           }
-                        }
-                        else if (controller.selectedRadioTile.value == "Wallet") {
-
-                          Get.back();
+                        } else if (controller.selectedRadioTile.value ==
+                            "Wallet") {
                           List taxList = [];
 
                           Constant.taxList.forEach((v) {
                             taxList.add(v.toJson());
                           });
-                          devlog("payableAmountText------>${payableAmountText}");
+                          devlog(
+                              "payableAmountText------>${payableAmountText}");
                           Map<String, dynamic> bodyParams = {
                             'id_ride': data.id ?? '',
                             'id_driver': data.idConducteur.toString(),
                             'id_user_app': data.idUserApp.toString(),
                             'amount': payableAmountText,
                             'paymethod': controller.selectedRadioTile.value,
-                            'discount': controller.discountAmount.value.toString(),
+                            'discount':
+                                controller.discountAmount.value.toString(),
                             'tip': controller.tipAmount.value.toString(),
                             'tax': taxList,
-                            'transaction_id': DateTime.now().microsecondsSinceEpoch.toString(),
-                            'commission': Preferences.getString(Preferences.admincommission),
+                            'transaction_id': DateTime.now()
+                                .microsecondsSinceEpoch
+                                .toString(),
+                            'commission': Preferences.getString(
+                                Preferences.admincommission),
                             'payment_status': "success",
                           };
                           devlog("amount in wallet  ---->$payableAmountText");
 
-                          // controller.walletDebitAmountRequest(bodyParams).then((value) {
-                          //   if (value != null) {
-                          //     ShowToastDialog.showToast("Payment successfully completed".tr);
-                          //     Get.back(result: true);
-                          //     Get.back();
-                          //   } else {
-                          //     ShowToastDialog.closeLoader();
-                          //   }
-                          // });
+                          final paymentRes =
+                              await controller.walletDebitAmountRequest(
+                                  bodyParams);
+                          if (paymentRes != null) {
+                            controller.getAllRides();
+                            ShowToastDialog.showToast(
+                                "Payment successfully completed".tr);
+                            if (extraAmountKey != null &&
+                                extraAmountKey.trim().isNotEmpty) {
+                              final completeRes =
+                                  await controller.setCompletedRequest({
+                                'id_ride': data.id.toString(),
+                                'id_user': data.idUserApp.toString(),
+                                'driver_name':
+                                    '${data.prenomConducteur} ${data.nomConducteur}',
+                                'from_id': Preferences.getInt(Preferences.userId)
+                                    .toString(),
+                                'version': '2',
+                                'key': extraAmountKey,
+                              }, data);
+                              if (completeRes != null) {
+                                controller.getAllRides();
+                                controller.clearExtraAmountCacheForRide(
+                                    data.id.toString());
+                                ShowToastDialog.showToast(
+                                    "Ride successfully completed".tr);
+                              }
+                            }
+                            Get.back(result: true); // close payment sheet
+                          } else {
+                            ShowToastDialog.closeLoader();
+                          }
 
                           // if (walletBalance >= payableAmount) {
                           //
@@ -2864,9 +3459,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                           // else {
                           //   ShowToastDialog.showToast("Insufficient wallet balance".tr);
                           // }
-                        }
-                        else if (controller.selectedRadioTile.value == "Cash") {
-                          Get.back();
+                        } else if (controller.selectedRadioTile.value ==
+                            "Cash") {
                           List taxList = [];
 
                           Constant.taxList.forEach((v) {
@@ -2878,27 +3472,52 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
                             'id_user_app': data.idUserApp.toString(),
                             'amount': payableAmountText,
                             'paymethod': controller.selectedRadioTile.value,
-                            'discount': controller.discountAmount.value.toString(),
+                            'discount':
+                                controller.discountAmount.value.toString(),
                             'tip': controller.tipAmount.value.toString(),
                             'tax': taxList,
-                            'transaction_id': DateTime.now().microsecondsSinceEpoch.toString(),
-                            'commission': Preferences.getString(Preferences.admincommission),
+                            'transaction_id': DateTime.now()
+                                .microsecondsSinceEpoch
+                                .toString(),
+                            'commission': Preferences.getString(
+                                Preferences.admincommission),
                             'payment_status': "success",
                             "coupon_id": controller.selectedPromoId.value,
                             "assign_id": controller.selectedAssignId.value,
                           };
                           devlog("amount in cash ---->$payableAmountText");
-                          controller.cashPaymentRequest1(bodyParams).then((value) {
-                            if (value != null) {
-                              ShowToastDialog.showToast("Payment successfully completed".tr);
-                              Get.back(result: true);
-                              // Get.back();
-                            } else {
-                              ShowToastDialog.closeLoader();
+                          final paymentRes =
+                              await controller.cashPaymentRequest1(bodyParams);
+                          if (paymentRes != null) {
+                            controller.getAllRides();
+                            ShowToastDialog.showToast(
+                                "Payment successfully completed".tr);
+                            if (extraAmountKey != null &&
+                                extraAmountKey.trim().isNotEmpty) {
+                              final completeRes =
+                                  await controller.setCompletedRequest({
+                                'id_ride': data.id.toString(),
+                                'id_user': data.idUserApp.toString(),
+                                'driver_name':
+                                    '${data.prenomConducteur} ${data.nomConducteur}',
+                                'from_id': Preferences.getInt(Preferences.userId)
+                                    .toString(),
+                                'version': '2',
+                                'key': extraAmountKey,
+                              }, data);
+                              if (completeRes != null) {
+                                controller.getAllRides();
+                                controller.clearExtraAmountCacheForRide(
+                                    data.id.toString());
+                                ShowToastDialog.showToast(
+                                    "Ride successfully completed".tr);
+                              }
                             }
-                          });
-                        }
-                        else {
+                            Get.back(result: true); // close payment sheet
+                          } else {
+                            ShowToastDialog.closeLoader();
+                          }
+                        } else {
                           Get.back();
                           // ShowToastDialog.showToast(
                           //   'Payment method set to ${paymentMethods.firstWhere((m) => m['id'] == selectedId)['label']}'.tr,
@@ -2937,7 +3556,8 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
   String strToDouble(String value) {
     bool isDouble = double.tryParse(value) == null;
     if (!isDouble) {
-      String val = double.parse(value).toStringAsFixed(int.parse(Constant.decimal ?? "2"));
+      String val = double.parse(value)
+          .toStringAsFixed(int.parse(Constant.decimal ?? "2"));
       return val;
     }
     return '0.0';
@@ -2980,13 +3600,14 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
 
   final Razorpay razorPayController = Razorpay();
 
-  Widget _buildAdvancePaymentInfo(BuildContext context,RideData data) {
+  Widget _buildAdvancePaymentInfo(BuildContext context, RideData data) {
     if (data.advancePayment == null || data.advancePayment == 0) {
       return const SizedBox();
     }
     final bool isPaid = data.advancePaymentStatus == 1;
 
-    return Container(
+    return data.statut == "completed"
+    || data.statut == 'missed' ? SizedBox() : Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -3014,17 +3635,9 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+
                 Text(
-                  "Advance Payment",
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey[600],
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  "${Constant.currency}${data.advancePayment} • ${isPaid ? "Paid" : "Pending"}",
+                  "${isPaid ? "Customer Approved! You can start the ride." : "Waiting for customer Approval"}",
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -3038,15 +3651,19 @@ class _AllRidesScreenState extends State<AllRidesScreen> with SingleTickerProvid
       ),
     );
   }
-
-
-
 }
 
 class RazorpayQrFullScreen extends StatefulWidget {
-  const RazorpayQrFullScreen({super.key, required this.imageUrl});
+  const RazorpayQrFullScreen({
+    super.key,
+    required this.imageUrl,
+    required this.rideData,
+    this.extraAmountKey,
+  });
 
   final String imageUrl;
+  final RideData rideData;
+  final String? extraAmountKey;
 
   @override
   State<RazorpayQrFullScreen> createState() => _RazorpayQrFullScreenState();
@@ -3106,6 +3723,52 @@ class _RazorpayQrFullScreenState extends State<RazorpayQrFullScreen> {
                     ),
                   ),
                 ),
+                if (widget.extraAmountKey != null &&
+                    widget.extraAmountKey!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        final completeRes =
+                            await _allRidesController.setCompletedRequest({
+                          'id_ride': widget.rideData.id.toString(),
+                          'id_user': widget.rideData.idUserApp.toString(),
+                          'driver_name':
+                              '${widget.rideData.prenomConducteur} ${widget.rideData.nomConducteur}',
+                          'from_id':
+                              Preferences.getInt(Preferences.userId).toString(),
+                          'version': '2',
+                          'key': widget.extraAmountKey,
+                        }, widget.rideData);
+                        if (completeRes != null) {
+                          _allRidesController.getAllRides();
+                          ShowToastDialog.showToast(
+                              "Ride successfully completed".tr);
+                          if (mounted) {
+                            Get.back();
+                          }
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0F172A),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: Text(
+                        "Payment Received, Complete Ride".tr,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

@@ -34,8 +34,8 @@ android {
         applicationId "com.zocar.cabdriver"
         minSdkVersion 26
         targetSdkVersion 36
-        versionCode 25
-        versionName "10.0.15"
+        versionCode 26
+        versionName "10.0.16"
         multiDexEnabled true
     }
 

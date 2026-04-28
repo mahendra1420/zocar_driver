@@ -9,6 +9,8 @@ import 'package:zocar_driver/helpers/unfocusall.dart';
 import 'package:zocar_driver/page/auth_screens/zocar_logo_widget.dart';
 import 'package:zocar_driver/themes/constant_colors.dart';
 
+import 'login_screen.dart';
+
 class MobileNumberScreen extends StatelessWidget {
   final bool? isLogin;
 
@@ -230,7 +232,11 @@ class MobileNumberScreen extends StatelessWidget {
                           child: OutlinedButton.icon(
                             onPressed: () {
                               FocusScope.of(context).unfocus();
-                              Get.back();
+                              Get.to(
+                                LoginScreen(),
+                                duration: const Duration(milliseconds: 300),
+                                transition: Transition.fade,
+                              );
                             },
                             icon: const Icon(
                               Icons.email_rounded,
